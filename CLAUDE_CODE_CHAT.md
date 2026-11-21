@@ -2267,3 +2267,126 @@ was the sharpest of the backs (327, against 14-260 around it), with all three bo
 LEDs in view. It is `docs/images/three_gpibridges.jpg` (540x960, 143 kB), beside the GIF in
 a two-column table near the top of the README, both at 270 px. The commit waits for
 Jason's word: the permission check stopped it.
+
+## Prompt 52
+
+commit everything relevant so that I can push.
+
+## Response 52 2026-11-19 14:28 Claude Opus 5.5
+
+Committed, nothing pushed. GPiBridge: `cd026a9` (the still on the README), on top of
+`a5fd2d6`, `34ba180` and `fe7ae48`. lab-instrument-control: `b5f58e2`, `d0c2ce8`.
+OpticsPCBs: `27e24e7`. Left out on purpose: `photos/` (the originals and the 61 MB video)
+and `bringup/handoff/` (ignored).
+
+## Prompt 53
+
+Write instructions in the GPiBridge README.md to get this going under windows and Mac and
+Linux. Maybe with the tabs that github renders. Motivate the project by saying that i
+support reuse of older high-quality equipment. It saddens me when erfectly good test
+equipment becomes e-waste. In the age of AI, a completely open source hardware and software
+stack is ideal for getting the most out of these instruments.
+
+How much does the GPiBridge emulate Prologix vs NI's native protocol? How much is it a drop
+in replacement for these things, either in other people's python programs, C programs, Lab
+View, or matlab and the like? What can we do to test this in many different software
+packages on many different platforms? What would be a path for making the GPiBridge such a
+replacement?
+
+Then, what is the path to an open hardware stamp of approval to get a USB id for this
+project?
+
+## Response 53 2026-11-20 07:58 Claude Fable 5.2
+
+**The README** (not committed):
+- A "Why" paragraph near the top, in Jason's voice.
+- "Getting started" has a block for each system that opens at a click. GitHub renders no
+  tabs in a README (its own documentation site has them; repositories' Markdown does
+  not); `<details>` blocks are the nearest thing it does render.
+- Only the Linux steps have been run. The macOS and Windows blocks say "not yet run".
+- A correction. The README and `HANDBOOK.md` said EZGPIB and KE5FX's tools "work
+  unchanged". Neither had ever been run, and both wait for a serial line (CTS) that a
+  USB serial port of our kind does not have. They now say so (`REVB.md` section 3 too).
+- No built firmware is published, so a Windows or Mac user must build it. A GitHub
+  release holding the `.uf2` would close that.
+
+**Run today, to have a fact instead of a claim:** PyVISA 1.16.2 (pyvisa-py 0.8.1) and
+PyMeasure 0.16.0 against firmware 0.4.6 on the simulated board, through their own Prologix
+support: 18 checks of 18 (`bringup/BRINGUP_LOG.md`). No hardware.
+
+**Prologix or NI?** All Prologix, no NI.
+- Prologix: the whole controller-mode command set and its escaping. Not device mode. At
+  the USB level it differs: no FTDI chip, so other port names, other USB IDs, no D2XX and
+  no CTS line.
+- NI: nothing. NI's adapters speak NI's own USB protocol, which its driver finds by NI's
+  USB vendor ID. Imitating that means shipping with NI's ID: not ours to use, and it
+  would rule out pid.codes and OSHWA.
+
+| other people's code | today | what would make it work |
+|---|---|---|
+| Python with "++" over a serial port (PyMeasure, own scripts) | the port's name changes; nothing else | |
+| Python on PyVISA | with the pyvisa-py backend: one added line opens the adapter, then `GPIB0::10::INSTR` as before. Not with NI's or Keysight's VISA behind it | USBTMC |
+| C, LabVIEW or MATLAB that send "++" down a serial port, as people do with a Prologix | should work, the port's name changed; not tried | a run on Windows |
+| LabVIEW instrument drivers, MATLAB `visadev`, C on VISA, all asking for `GPIB0::10::INSTR` | no | USBTMC: the name becomes `USB0::...::INSTR`, one changed line |
+| C or Python on NI-488.2 or linux-gpib (`ibdev`, `ibwrt`) | no | a linux-gpib driver (Linux only) |
+| KE5FX's GPIB Toolkit, EZGPIB | not tried; the CTS question | a run on Windows |
+
+**Testing it widely:**
+1. No hardware, any system: other people's libraries against the simulated board, as
+   today, kept as a check beside the firmware's tests.
+2. The side-by-side with a real Prologix, as a transcript: the same script and
+   instrument through both, every answer and its timing compared.
+3. A Mac and a Windows PC with a board on the 33220A: the README's steps, then KE5FX,
+   EZGPIB, a serial terminal, LabVIEW and MATLAB with their Prologix examples. Written
+   as a brief with a report to ingest, like the Advanced Lab's.
+4. After USBTMC: NI-VISA, Keysight's and R&S's VISA, Linux's `usbtmc`, LabVIEW drivers,
+   MATLAB `visadev`.
+Results into one table: program, version, system, date, what happened.
+
+**The path to a replacement:**
+1. Finish what is claimed: items 2 and 3 above, and device mode.
+2. USBTMC/USB488 in the firmware (TinyUSB has the class; no board change). Every VISA
+   then sees the instrument itself. xyphro's UsbGpib shows it works with NI's and R&S's
+   VISA, Python and MATLAB. On Windows it needs a VISA installed.
+3. A linux-gpib driver, now that Linux 6.19 has GPIB in the mainline kernel: the real
+   `GPIB0::10::INSTR` and `ibwrt`, on Linux. Large; later.
+4. Not NI's protocol.
+
+**The USB ID and the stamp are two things.**
+- Today's 1209:0001 is pid.codes' test ID, which "MUST NOT be used on any device that
+  will be redistributed, sold, or manufactured": our own comes before a board leaves the
+  lab.
+- **pid.codes** gives the USB ID, free, to open projects: a public repository, a LICENSE
+  file, recognised open licences for hardware and software. All met (CERN-OHL-P-2.0,
+  MIT). The request is a pull request to `pid-codes/pid.codes` adding
+  `org/<name>/index.md` and `1209/<PID>/index.md`. PIDs 0xxx and 1xxx are reserved;
+  0x4880 (for IEEE-488) has no page today. One PID serves both boards.
+- **OSHWA** gives the stamp: free, self-certified by a form, open licences for hardware,
+  software and documentation, a UID such as US000123 for each version, the mark on the
+  silkscreen. It gives no USB ID and pid.codes does not ask for it.
+- Raspberry Pi also hands out PIDs under its own vendor ID, by a form; for a plain
+  serial device they may offer a shared one. pid.codes suits an open project better.
+- Order: the pid.codes request now; OSHWA with rev B, the mark and UID on its silk.
+- Jason's to decide: the organisation name and the PID.
+
+## Prompt 54
+
+Let's good off on The organisation name and the PID for pid.codes for now.  So the other
+things: commit,  PyVISA and PyMeasure test, EZGPIB and KE5FX's tools test, test as many
+other things as your can in emulation and make a plan to do it in hardware too. Add USBTMC
+and its tests.
+
+ Is there a way to work around the CTS issue? What is the best way to deal with that?
+
+In debating whether to put the 90 degree connectors into revB or revC. Is like you to try to
+make a revB PCB with all of our planned changes except for the 90 degree connector. See how
+small you can get the board. Every mm will probably allow it to sneak past one connector or
+another on the crowded back panels. Spend time on that now. You may have to totally do the
+place and route again from scratch many times, perhaps even incorporating more "by hand" or
+"by eye" work. Follow CLAUDE_PCB.md but prioritize small PCB size over clear silkscreen and
+almost everything else. See how small you can make the standard and light boards by
+tomorrow morning. They don't need to be the same size as each other if you can make the
+revB of the light board significantly smaller. You might even consider having the USB exit
+out the back instead of the side of that would put the footprint closer to that of a "real"
+GPIB cables. You should have kicad in $HOME/.local/bin. As usual, log this prompt and your
+reply in CLAUDE_CODE_CHAT.md.

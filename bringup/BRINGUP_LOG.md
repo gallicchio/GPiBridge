@@ -762,3 +762,32 @@ Record: `results/2026-11-19/134453_flash_L1.json`
   - Output off: 6 mV. Error queue empty. Mismatches none (the fourth run; the first
     three were the scope readout's scatter and my crossing count).
 - A1 parked; the 33220A back to sine 1 kHz 0.1 Vpp, output off, local.
+
+## 2026-11-20 07:46-07:53  PyVISA and PyMeasure against the simulated board (no hardware)
+
+- Why: the README said PyVISA-py, EZGPIB and KE5FX's tools "work unchanged". None of
+  them had been run against a GPiBridge, real or simulated.
+- A scratch environment with PyVISA 1.16.2, pyvisa-py 0.8.1, PyMeasure 0.16.0 and
+  pyserial 3.5, against `firmware/test/sim_board --instrument` (firmware 0.4.6, the
+  simulated HP 33120A at GPIB 10). Nothing of GPiBridge's own code between: only the
+  pseudo-terminal's name. **18 checks of 18.**
+  - PyVISA (`PRLGX-ASRL0::<port>::INTFC`, then `GPIB0::10::INSTR`): `*IDN?`; `APPL:SIN`
+    written and read back; `SYST:ERR?`; `*OPC?`; 20 queries back to back; `read_stb()`
+    (64); `clear()` and `assert_trigger()`, each followed by a query; 500 points by
+    `write_binary_values`, the block holding 3 LF, 4 CR, 5 ESC and 6 '+' bytes, and the
+    instrument's average of them right to all seven digits it prints; an address with
+    nothing at it: `VI_ERROR_TMO`, and GPIB 10 answered again after.
+  - PyMeasure (`PrologixAdapter('ASRL<port>::INSTR', address=10)`): `++ver`; write and
+    read; an `Instrument`'s `id`, `write`/`ask` and `check_errors`; `++auto 1`.
+  - The empty address took 5.0 s, not the 1.5 s set on that instrument: pyvisa-py bounds
+    a transfer by the interface resource's timeout (`HANDBOOK.md` §2 says so).
+  - Three of my own test's mistakes on the way, none the adapter's: it expected the
+    simulator's fixed `VOLT?` answer to follow `APPL`; its "special" bytes were first
+    clipped away by its own range limit; then two of them were out of range.
+- The test is now `firmware/test/compat_check.py`, run by `make -C firmware/test` on
+  both boards (GPiBridge and the Lite): 36 of 36 (08:05). It skips itself, and says so,
+  where the libraries are missing; `make compat-venv` puts them in `firmware/test/.venv`.
+  InstrumentKit, which has a Prologix mode too, would not install on this Python (3.14).
+- This says the "++" layer and the bus engine suit both libraries. It says nothing of
+  USB, a real instrument, macOS or Windows. EZGPIB and KE5FX's toolkit are still not
+  run (`REVB.md` section 3).

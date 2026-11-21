@@ -568,6 +568,9 @@ A1 on the bench's 33120A at GPIB 10, its OUTPUT by coax on the SDS2104X Plus's c
 | Queries per second against the Prologix's 31 | stage 4 | **A1 on the 33120A: 44.7 and 44.9 `*IDN?` a second** (2026-11-18, `results/2026-11-18/142450_gen_A1.json`, `143954_gen_A1.json`). On the E3646A: `*OPC?` 29/s, `VOLT?` 24/s, `*IDN?` 16/s, all set by the supply: a capture shows A1 taking each byte in about 1 µs, the supply 90 ms to start answering `*IDN?` and 75 µs to take each byte sent to it. A1's own round trip (`++ver`) is 0.24 ms |
 | 16,000 points: how long, against the Prologix's 7 to 9 s? | stage 4 | A1: 9.6 s, then **8.1 s** once lab-instrument-control stopped re-asking during the upload (2.13). The scope saw the 16,000 points played as sent (correlation, `143954_gen_A1.json`) |
 | The Lite's low level on a real bus (0.22 V expected with one instrument) | stage 6 | |
+| Does it work on macOS and on Windows 10/11 as `README.md`'s steps say: no driver, the port found by itself? | a Mac and a Windows PC, a board and any instrument | not yet run (2026-11-20). All the bench work has been on Linux |
+| Do KE5FX's GPIB Toolkit and EZGPIB find it on Windows? Both raise RTS and wait for CTS, which a CDC serial port does not have | a Windows PC | not yet run. Until 2026-11-20 `README.md` and `HANDBOOK.md` said both work, from the design's intent and no run. Microsoft documents that `usbser` reports CTS always on; the AR488 project's notes say KE5FX's tools work on that driver and EZGPIB does not unless patched |
+| Do PyVISA and PyMeasure drive it through their Prologix support? | `sim_board`, then a board | on the simulated boards **yes**, 18 checks of 18 on each (PyVISA 1.16.2 with pyvisa-py 0.8.1, PyMeasure 0.16.0; `firmware/test/compat_check.py`, 2026-11-20). Not yet on a board |
 
 ## 4. From `DESIGN_NOTES.md` section 6, for the record
 

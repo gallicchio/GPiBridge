@@ -24,8 +24,9 @@ firmware/test/test_prologix
 firmware/test/sim_board
 firmware/test/out/
 
-# pytest's cache.
+# pytest's cache, and a Python environment made as README.md's steps say.
 .pytest_cache/
+.venv/
 
 # KiCad writes these while a project is open.
 *.kicad_prl

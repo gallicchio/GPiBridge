@@ -13,11 +13,24 @@ followed.
 GPIB socket, in a housing the size of a GPIB cable's hood. To the computer it is a
 **Prologix-compatible controller**: one USB serial port that speaks the publicly
 documented "++" commands, with the drivers built into Linux, macOS and Windows 10/11.
-PyVISA-py's Prologix support (`PRLGX-ASRL0::<port>::INTFC`), EZGPIB, KE5FX's tools,
-[lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control) and
-scripts written for the Prologix work unchanged, given the new port name
-(`HANDBOOK.md` §2). A standard **USB test-and-measurement** (USBTMC/USB488)
-personality is planned for a later firmware.
+Programs written for a Prologix need only the new port name (`HANDBOOK.md` §2 says
+which have been run):
+[lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control)'s
+drivers run through it at the bench, and PyVISA (pyvisa-py's
+`PRLGX-ASRL0::<port>::INTFC`) and PyMeasure run against its firmware on a simulated
+board. EZGPIB and KE5FX's GPIB Toolkit have not been tried yet. A standard **USB
+test-and-measurement** (USBTMC/USB488) personality is planned for a later firmware.
+
+**Why** (Jason): I want older, high-quality test equipment to stay in use. It saddens
+me when perfectly good instruments become e-waste. Counters, synthesizers, generators
+and power supplies that still work as they should sell used for a few hundred dollars
+([the ones driven so far](#instruments-it-has-driven)), and for many of them GPIB is
+the only way in from a computer. In the age of AI, a completely
+open hardware and software stack is the ideal way to get the most out of them: the
+schematic, the board, the firmware, the host code and the record of how each was made
+are here to read and to change, and the adapter can record its own bus. A coding agent,
+or a person, can follow a command from the script to the instrument's pins with no
+black box in between.
 
 ![the board in its housing](docs/images/housing_closed.png)
 
@@ -96,24 +109,131 @@ keeps the AOTA (`DESIGN_NOTES.md` risk 8).
 
 ## Getting started
 
-Plug it into the instrument's GPIB socket (set the instrument's interface to GPIB, and
-note its address), then into the computer. It is a standard USB serial port, with the
-drivers built in:
+You need a GPiBridge with its firmware loaded (a board fresh from the fab: `HANDBOOK.md`
+§1), a USB-C cable that carries data, and Python 3 with pyserial. There is no driver and
+no VISA to install: on every system the adapter is a standard USB serial port.
 
-| | Linux | macOS | Windows 10 and 11 |
-|---|---|---|---|
-| its port | `/dev/ttyACM0` (and `/dev/serial/by-id/usb-GPiBridge_...-if00`) | `/dev/cu.usbmodem<serial>1` | `COMn`, "USB Serial Device" |
-| once | `sudo cp tools/60-gpibridge.rules /etc/udev/rules.d/ && sudo udevadm control --reload`, and be in the `dialout` group | nothing | nothing |
-| Python | `pip install pyserial` | the same | the same |
+1. On the instrument, choose GPIB (HP-IB) as its remote interface and note its address:
+   a front-panel menu on newer instruments, rear switches on older ones.
+2. Plug the GPiBridge into the instrument's GPIB socket, then into the computer. Its
+   yellow USB LED stops blinking once the computer has taken it, and its green BUS LED
+   lights when it is on the bus.
+3. Do your system's steps, once (click one to open it):
 
-Then, from this repository:
+<details>
+<summary><b>Linux</b></summary>
 
 ```sh
-python3 tools/gpibridge.py list            # find it: its "GPiBridge GPIB" port
+git clone https://github.com/gallicchio/GPiBridge
+cd GPiBridge
+sudo apt install python3-serial          # Debian, Ubuntu. Fedora: sudo dnf install python3-pyserial
+sudo cp tools/60-gpibridge.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+sudo usermod -aG dialout $USER           # the serial ports' group (Arch: uucp)
+```
+
+Log out and in again (for the group), and unplug the adapter and plug it in again (for
+the rule). Then:
+
+```sh
+python3 tools/gpibridge.py list          # its serial number and port: gpib /dev/ttyACM0
+python3 tools/gpibridge.py idn 10        # *IDN? of the instrument at GPIB address 10
+```
+
+- **The port** is `/dev/ttyACM0`, on the kernel's own `cdc_acm` driver.
+  `/dev/serial/by-id/usb-GPiBridge_..._GPIB_<serial>-if00` is the same port under a name
+  that stays the same whatever else is plugged in.
+- **The rule** keeps USB autosuspend and ModemManager off the adapter (ModemManager may
+  send "AT" commands down a new serial port, and they would go to the instrument), and
+  lets `picotool` update the firmware without sudo.
+- **"Permission denied"** on the port: the group has not taken effect yet (`groups`
+  lists yours).
+- **Without `apt` or `dnf`,** or to leave the system's Python alone:
+  `python3 -m venv .venv && . .venv/bin/activate && pip install pyserial`.
+- All the bench work so far was done on Linux (Ubuntu 26.04, x86-64).
+
+</details>
+
+<details>
+<summary><b>macOS</b></summary>
+
+```sh
+xcode-select --install                   # once, if git and python3 are not there yet
+git clone https://github.com/gallicchio/GPiBridge
+cd GPiBridge
+python3 -m venv .venv && source .venv/bin/activate
+pip install pyserial
+python3 tools/gpibridge.py list          # its serial number and port: gpib /dev/cu.usbmodem<serial>1
+python3 tools/gpibridge.py idn 10        # *IDN? of the instrument at GPIB address 10
+```
+
+- **Nothing to install** for the adapter: macOS's own USB serial driver takes it. A Mac
+  laptop may ask "Allow accessory to connect?" the first time: allow it.
+- **The port** is `/dev/cu.usbmodem<serial>1`. Use the `cu.` name, not the `tty.` one
+  beside it, which waits for a modem's carrier signal. The tool and the examples find
+  the port by themselves.
+- In a new terminal, `source .venv/bin/activate` again before running anything.
+- **Not yet run on a Mac** (2026-11-20). These steps follow from how macOS treats any
+  USB serial device: if you try them, tell us what happened.
+
+</details>
+
+<details>
+<summary><b>Windows 10 and 11</b></summary>
+
+1. Install Python 3 from [python.org](https://www.python.org/downloads/windows/) (its
+   installer adds the `py` command) or from the Microsoft Store (then type `python`
+   where these steps say `py`).
+2. Get this repository: `git clone https://github.com/gallicchio/GPiBridge` with
+   [Git for Windows](https://git-scm.com/download/win), or on its GitHub page
+   **Code > Download ZIP**, unpacked.
+3. In PowerShell or Command Prompt, in that folder:
+
+```bat
+py -m pip install pyserial
+py tools\gpibridge.py list
+py tools\gpibridge.py idn 10
+```
+
+- **Nothing to install** for the adapter. Device Manager shows it under *Ports (COM &
+  LPT)* as "USB Serial Device (COMn)", on Windows's own `usbser` driver. It is not an
+  FTDI chip, so it needs no FTDI driver (a Prologix does).
+- **The port** is that `COMn`. The number goes with the adapter's serial number, so an
+  adapter keeps its own. The tool and the examples find it by themselves; where a
+  program wants it named, `--port COM5`.
+- **A firmware update** needs no extra tool: `py tools\gpibridge.py bootsel`, then copy
+  the `.uf2` file onto the `RP2350` drive that appears.
+- **Windows 7 and 8** have the driver but do not choose it by themselves: they would
+  need an `.inf` file, which this project does not have.
+- **Not yet run on Windows** (2026-11-20). These steps follow from how Windows 10 and
+  11 treat any USB serial device: if you try them, tell us what happened.
+
+</details>
+
+From then on, on any system (Windows: `py` for `python3`, and `\` for `/`):
+
+```sh
+python3 tools/gpibridge.py list            # every GPiBridge plugged in, and its port
 python3 tools/gpibridge.py idn 10          # *IDN? of the instrument at GPIB address 10
 python3 tools/gpibridge.py capture 10 "*IDN?" idn    # the same, with the bus recorded: idn.vcd
 python3 examples/hp_33120a.py --address 10 # a function generator, in plain Python
 ```
+
+**If nothing answers:**
+- **No port appears,** and the yellow LED keeps blinking: the usual cause is a USB cable
+  that only charges. Try another cable, and a socket on the computer itself.
+- **The port is there but the instrument is silent,** and the red ERR LED lights at each
+  try: check the address, and that the instrument's remote interface is set to GPIB,
+  not RS-232. Many instruments from before 1990 have no `*IDN?`: start from the script
+  for one like yours in [`examples/`](examples/).
+- **The green LED is off:** the adapter is off the bus.
+  `python3 tools/gpibridge.py status` says which way (`"bus"`: `off`, or `busy` when
+  another controller holds the bus). The examples switch it on by themselves; by hand,
+  in a serial terminal on its port, `++t power 1` does it now and `++t autostart 1`
+  at every plug-in.
+
+**The firmware** is built from [`firmware/`](firmware/) (`AGENTS.md` says how; it needs
+CMake and `arm-none-eabi-gcc`). No built image is published yet. `HANDBOOK.md` §3 has
+updates and recovery.
 
 [`examples/`](examples/) has a small Python layer (pyserial only) and a complete script
 for each instrument [below](#instruments-it-has-driven). Any Prologix program works too,
@@ -169,7 +289,7 @@ The three HP instruments have also worked together, each on its own GPiBridge:
 | `enclosure/` | the two-part housing (FreeCAD Python) for JLC3DP: one base, a lid for each board |
 | `firmware/` | Pico SDK + TinyUSB firmware, host tests with a simulated bus |
 | `tools/` | checks, renders, the host tool `gpibridge.py`, the Linux udev rule |
-| `examples/` | Python with pyserial alone: a "++" layer and five instruments |
+| `examples/` | Python with pyserial alone: a "++" layer and a script for each instrument |
 | `bringup/` | the rev A bring-up: its steps, records and status |
 | `docs/` | pictures, pinout, schematic PDF |
 | [`CLAUDE_CODE_CHAT.md`](CLAUDE_CODE_CHAT.md) | the conversation that designed it, every prompt and response |

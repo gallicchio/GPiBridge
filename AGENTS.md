@@ -84,7 +84,9 @@ make -C firmware/test              # test_prologix: the "++" layer and the engin
                                    # instrument; test_wire: the pin layer against the transceivers'
                                    # function tables (no two drivers on a wire, nothing into unpowered
                                    # chips); sigrok_check.py: sigrok's IEEE-488 decoder reads the
-                                   # simulated bus (needs sigrok-cli, else skipped); builds sim_board
+                                   # simulated bus (needs sigrok-cli, else skipped); builds sim_board;
+                                   # compat_check.py: PyVISA (pyvisa-py) and PyMeasure drive sim_board
+                                   # through their own Prologix support (`make compat-venv` once, else skipped)
 python3 bringup/run.py build       # all of it, into firmware/build-<this computer>/; use this on `bell`,
                                    # whose PATH puts Vitis's CMake 3.3 and an old arm-none-eabi-gcc first
 pytest bringup/                    # every bring-up step against sim_board, good boards and planted faults

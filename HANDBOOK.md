@@ -145,13 +145,26 @@ Nothing to install anywhere: every OS has the drivers built in.
 ### Compared with a Prologix
 
 - **The same.** The "++" command set and its escaping; no baud rate; no DTR needed.
-  Programs that open a serial port and speak "++" work unchanged:
-  - PyVISA-py: `PRLGX-ASRL0::/dev/ttyACM0::INTFC`, then `GPIB0::10::INSTR`;
-  - EZGPIB, with `++t compat 1` once;
-  - KE5FX's GPIB Toolkit;
+  Programs that open a serial port and speak "++" need only the port's name. What has
+  been run (2026-11-20):
   - [lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control)
-    (`Link(gpib=10, prologix='gpibridge')`);
-  - this repository's [`examples/`](examples/), pyserial alone.
+    (`Link(gpib=10, prologix='gpibridge')`), whose GPIB code was written against a
+    Prologix: at the bench, on the HP 33120A and the Agilent E3646A;
+  - this repository's [`examples/`](examples/), pyserial alone: at the bench;
+  - PyVISA 1.16.2 with pyvisa-py 0.8.1 (`PRLGX-ASRL0::/dev/ttyACM0::INTFC`, then
+    `GPIB0::10::INSTR`), and PyMeasure 0.16.0's `PrologixAdapter`: against firmware
+    0.4.6 on the simulated boards, **not yet at the bench**
+    (`firmware/test/compat_check.py`, which `make -C firmware/test` runs). 18 checks on
+    each board, all passing: queries, a binary block holding each of the four bytes that
+    must be escaped, serial poll, clear, trigger, `++auto 1`, and an address with
+    nothing at it;
+  - **not yet run: EZGPIB and KE5FX's GPIB Toolkit** (Windows). Both raise RTS and
+    wait for CTS, a line that a standard USB serial port (ours) does not have.
+    Microsoft documents that its driver reports CTS as always on. The
+    [AR488](https://github.com/Twilight-Logic/AR488) project's notes say that KE5FX's
+    tools work with an adapter on that driver, and that EZGPIB never finds one unless
+    EZGPIB itself is patched. EZGPIB also looks for "GPIB-USB" in the `++ver` answer:
+    ours has it, and `++t compat 1` makes the answer a Prologix's, word for word.
 - **Different:**
   - **The port's name.** A Prologix is an FTDI chip: `/dev/ttyUSB*` on Linux,
     `/dev/cu.usbserial-*` on macOS. This adapter is a standard USB serial port:
