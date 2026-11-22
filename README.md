@@ -13,13 +13,16 @@ followed.
 GPIB socket, in a housing the size of a GPIB cable's hood. To the computer it is a
 **Prologix-compatible controller**: one USB serial port that speaks the publicly
 documented "++" commands, with the drivers built into Linux, macOS and Windows 10/11.
-Programs written for a Prologix need only the new port name (`HANDBOOK.md` §2 says
-which have been run):
+Programs written for a Prologix need only the new port name
+([`COMPATIBILITY.md`](COMPATIBILITY.md) says which have been run):
 [lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control)'s
 drivers run through it at the bench, and PyVISA (pyvisa-py's
-`PRLGX-ASRL0::<port>::INTFC`) and PyMeasure run against its firmware on a simulated
-board. EZGPIB and KE5FX's GPIB Toolkit have not been tried yet. A standard **USB
-test-and-measurement** (USBTMC/USB488) personality is planned for a later firmware.
+`PRLGX-ASRL0::<port>::INTFC`), PyMeasure and prologix-gpib-async run against its firmware
+on a simulated board. EZGPIB and KE5FX's GPIB Toolkit have not been tried yet. From
+firmware 0.5.0 it can also be a standard **USB test-and-measurement instrument**
+(USBTMC/USB488, `++t usbtmc 1`), so that a VISA sees the instrument itself: run so far
+with Linux's usbtmc driver, python-usbtmc and PyVISA with the bus off, not yet with an
+instrument or a vendor's VISA.
 
 **Why** (Jason): I want older, high-quality test equipment to stay in use. It saddens
 me when perfectly good instruments become e-waste. Counters, synthesizers, generators
@@ -106,6 +109,14 @@ lab-instrument-control's driver for the HP 33120A runs through it. After the ord
 JLCPCB ran out of L1 (the Abracon AOTA inductor) and rev A is built with a TDK
 VLS201612HBX-3R3M-1 instead, chosen on 2026-10-18 in their Replace Parts dialog; the design
 keeps the AOTA (`DESIGN_NOTES.md` risk 8).
+
+**Rev B is drawn, not ordered** ([`REVB_SIZE.md`](REVB_SIZE.md)): both boards at 42.7 x 18.45 mm,
+half rev A's area, between the plug's lock screws, with the USB-C standing up so the cable
+leaves straight out of the back; released for JLCPCB, a housing for each, reviewed. One
+firmware image runs every board, rev A and rev B, and reads which it is on at each start
+([`firmware/BOARD_ID.md`](firmware/BOARD_ID.md)).
+
+![rev A and rev B on the plug's flange](docs/images/revb_size.png)
 
 ## Getting started
 
@@ -279,7 +290,8 @@ The three HP instruments have also worked together, each on its own GPiBridge:
 | path | what |
 |---|---|
 | `PLAN.md` | the decisions and the state of the work |
-| `HANDBOOK.md` | bring-up of one board, use on each OS, Prologix compatibility, recovery |
+| `HANDBOOK.md` | bring-up of one board, use on each OS, Prologix compatibility, USBTMC, recovery |
+| `COMPATIBILITY.md` | which other software has been run with it and how, the CTS question, and the plan for Windows, macOS and a real instrument |
 | `BRINGUP.md` | the first boards: what to buy, what plugs where, the test stages, logic analysers |
 | `AGENTS.md` | how an LLM (or a person) builds, flashes, tests and debugs it |
 | `DESIGN_NOTES.md` | why the design is as it is, and how rev A could fail |

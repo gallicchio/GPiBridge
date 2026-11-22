@@ -194,5 +194,7 @@ def lite_place():
 
 
 import board_info as _BI
-if _BI.LITE:
+if _BI.REVB:
+    from placement_b import *        # rev B: every name above, from its own table
+elif _BI.LITE:
     PLACE = lite_place()

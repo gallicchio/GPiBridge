@@ -58,6 +58,10 @@ NETLIST = BI.NETLIST
 OUT = BI.RELEASE
 GERBER_LAYERS = ("F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.Silkscreen,B.Silkscreen,F.Mask,B.Mask,Edge.Cuts")
 NOT_PARTS = ("TP", "H")                        # bare pads and holes: nothing to place
+# rev B goes on a panel (Standard PCBA's 70 x 70 mm minimum): 2 columns x 3 rows, 3 mm apart,
+# with 5 mm rails top and bottom, is 87.4 x 71.4 mm, the fewest boards that reach 70 x 70
+PANEL, PANEL_GAP = (2, 3), 3.0
+PANEL_N = PANEL[0] * PANEL[1]
 # JLCPCB's own price for the order, read off Jason's cart: (date, PCBs, assembly), to
 # keep the estimate below honest.  Both 5 boards with 2 assembled, 4 layers, ENIG.
 JLC_QUOTE = {"GPiBridge": ("2026-10-06", 24.80, 60.56), "GPiBridgeLite": ("2026-10-06", 25.85, 40.18)}
@@ -91,6 +95,8 @@ def components():
         ref = r["Ref"]
         if ref.startswith(NOT_PARTS) and re.match(r"^(TP|H)\d+$", ref):
             cls = "none"
+        elif r["Package"].startswith("Boot_Pads"):
+            cls = "none"                        # rev B's BOOT: two bare pads, bridged with tweezers
         elif ref in HAND:
             cls = "hand"
         elif not code.get(ref):
@@ -157,7 +163,10 @@ def write_cpl(smt, fits):
                 rot = jlc_rotation.cpl_rotation(r["rot"], r["side"], r["fp"], r["lcsc"]) if corrected else r["rot"]
                 x, y = r["x"], r["y"]
                 if corrected:
-                    if not jlc_rotation.checked(r["fp"], r["lcsc"]):
+                    # a part on the back counts as unchecked even where its correction was read on
+                    # top (rev A placed nothing on the back): there the mirror rule applies too
+                    if not jlc_rotation.checked(r["fp"], r["lcsc"]) or (
+                            r["side"] == "bottom" and not jlc_rotation.symmetric(r["fp"])):
                         unchecked.setdefault(r["lcsc"], []).append(r)
                     dx, dy = datum_shift(r, fits)
                     if dx or dy:
@@ -206,7 +215,10 @@ def placement_checks(rows, unchecked, fits, moved):
         L.append("  %-8s %-12s %-10s %s" % (", ".join(g["ref"] for g in group),
                                           "/".join(dict.fromkeys(g["value"] for g in group)), code, fp))
         L.append("      correction %d (%s)%s" % (corr, conf, ": " + why if why else ""))
-        fit = fits.get((code, False))
+        if group[0]["side"] == "bottom":
+            L.append("      ON THE BACK: KiCad's angle is mirrored first (180 - angle: jlc_rotation.BOTTOM_FLIP,")
+            L.append("      read on ECP5-2ADC-2DAC's back), then corrected; JLCPCB's bottom preview shows it")
+        fit = fits.get((code, group[0]["side"] == "bottom"))
         if fit:
             turn = "as drawn" if fit["deg"] == 0 else ("turned 180" if fit["deg"] == 180 else
                                                        "turned %d clockwise" % fit["deg"])
@@ -218,12 +230,12 @@ def placement_checks(rows, unchecked, fits, moved):
             L.append("      look for: %s" % look[fp])
     if not unchecked:
         L.append("  (none: every polarized part's rotation has been read in a preview)")
-    read = [r["ref"] for r in rows if r["cls"] == "smt" and r["fp"] not in jlc_rotation.ROTATION_NA
-            and jlc_rotation.checked(r["fp"], r["lcsc"])]
+    read = [r["ref"] for r in rows if r["cls"] == "smt" and not jlc_rotation.symmetric(r["fp"])
+            and jlc_rotation.checked(r["fp"], r["lcsc"]) and r["side"] != "bottom"]
     L += ["", "Read right in a preview already: " + " ".join(sorted(read, key=lambda x: (re.sub(r"\d+", "", x),
                                                                                        int(re.sub(r"\D", "", x) or 0)))),
           "No orientation to get wrong (two pads, or symmetric): " + ", ".join(
-              sorted({r["fp"] for r in rows if r["cls"] == "smt" and r["fp"] in jlc_rotation.ROTATION_NA}))]
+              sorted({r["fp"] for r in rows if r["cls"] == "smt" and jlc_rotation.symmetric(r["fp"])}))]
     open(os.path.join(OUT, "PLACEMENT_CHECKS.txt"), "w").write("\n".join(L) + "\n")
     return L
 
@@ -386,7 +398,8 @@ def main(argv):
     unchecked, moved = write_cpl(smt, fits)
     zpath, gfiles = export_gerbers()
     checks = placement_checks(rows, unchecked, fits, moved)
-    lines, parts, ext, thin = cost(smt, assembled, refresh)
+    # rev B: the quantities are panels, of PANEL_N boards each
+    lines, parts, ext, thin = cost(smt, assembled * (PANEL_N if BI.REVB else 1), refresh)
     with open(os.path.join(OUT, "cost_estimate.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["LCSC", "per board", "library", "stock", "unit USD @ %d boards" % assembled, "asked", "part"])
@@ -401,21 +414,54 @@ def main(argv):
     n_tht = sum(pads.get(r["ref"], (2, 0))[1] for r in smt)       # the USB-C's soldered shell legs
     # through-hole joints are hand work: about $3.58 an order and 1.7 cents a joint (Icepi's order)
     setup = 8.0 + 1.5 + 3.0 * len(ext) + (3.58 if n_tht else 0.0)
+    if BI.REVB:
+        # Standard PCBA, both sides: an engineering fee and a stencil for each side (estimates, 2026: about
+        # $25 and $7.86; to be read off the cart), $3 per Extended part as before
+        setup = 2 * (25.0 + 7.86) + 3.0 * len(ext) + (3.58 if n_tht else 0.0)
     per_board = 0.0017 * n_joints + 0.017 * n_tht
+    if BI.REVB:
+        # the order is in panels: count boards from here on (the PCB price is for the panels)
+        panels, panels_asm = boards, assembled
+        boards, assembled = boards * PANEL_N, assembled * PANEL_N
     total = pcb_cost + setup + per_board * assembled + parts
     N = []
     N.append("%s rev %s: FABRICATION NOTES (written %s; design date %s)" % (NAME, BI.REV, datetime.date.today().isoformat(), BI.DATE))
     N.append("")
     N.append("BOARD (upload %s_gerbers.zip)" % NAME)
-    N.append("  %.1f x %.1f mm, 4 layers, 1.6 mm, stackup JLC04161H-7628 (impedance control not needed)." % (PL.BOARD["w"], PL.BOARD["h"]))
+    N.append(("  %.2f x %.2f mm" if BI.REVB else "  %.1f x %.1f mm") % (PL.BOARD["w"], PL.BOARD["h"])
+             + ", 4 layers, 1.6 mm, stackup JLC04161H-7628 (impedance control not needed).")
     N.append("  Surface finish: ENIG (the RP2354A is a 0.4 mm pitch QFN-60).  Mask green, silkscreen white, both sides.")
     N.append("  Smallest track and gap 0.127 mm (the ribbon from the RP2354A); vias 0.45/0.25 mm, and Raspberry Pi's 0.6/0.25.")
+    if BI.REVB:
+        nvf = sum(1 for t in open(PCB).read().split("(via")[1:] if "(size 0.35)" in t[:200])
+        N.append("  And %d vias of 0.35/0.20 mm at the RP2354A's fan-out: JLCPCB's '0.2mm/(0.3/0.35mm)' via option on the" % nvf)
+        N.append("  order form (it may cost extra: read it off the cart).  The USB-C's four shell legs stand in plated")
+        N.append("  slots, 0.85 x 0.60 mm (JLCPCB's minimum plated slot is 0.5 mm wide); its pegs in a 0.52 mm hole and")
+        N.append("  a 0.72 x 0.52 mm unplated slot.")
     N.append("  'Remove order number': yes (there is no room for it).  Via covering: tented.")
     N.append("  Files: %s" % ", ".join(gfiles))
     N.append("")
-    N.append("ORDER: %d boards, %d of them assembled (JLCPCB's minimums: 5 boards, 2 assembled)." % (boards, assembled))
+    if BI.REVB:
+        N.append("ORDER: %d panels (%d boards), %d of them assembled (%d boards).  JLCPCB's minimums are 5 and 2."
+                 % (panels, boards, panels_asm, assembled))
+    else:
+        N.append("ORDER: %d boards, %d of them assembled (JLCPCB's minimums: 5 boards, 2 assembled)." % (boards, assembled))
     N.append("")
-    N.append("ASSEMBLY (JLCPCB economic PCBA, top side only)")
+    if BI.REVB:
+        W_, H_ = PL.BOARD["w"], PL.BOARD["h"]
+        N.append("PANEL: parts on both sides need JLCPCB's Standard PCBA, whose smallest board is 70 x 70 mm, so this")
+        N.append("  %.2f x %.2f mm board goes on a panel: 'Panel by JLCPCB', %d columns x %d rows (%d boards), %.0f mm apart,"
+                 % (W_, H_, PANEL[0], PANEL[1], PANEL[0] * PANEL[1], PANEL_GAP))
+        N.append("  edge rails 5 mm top and bottom: %.1f x %.1f mm.  Stamp holes (mouse bites), not V-cut: copper is 0.3 mm"
+                 % (PANEL[0] * W_ + (PANEL[0] - 1) * PANEL_GAP, PANEL[1] * H_ + (PANEL[1] - 1) * PANEL_GAP + 10))
+        N.append("  from the edges and a V-cut wants 0.4.  Tabs only where nothing lies within 0.8 mm of the edge: the top")
+        N.append("  edge at x 3.75-7.25 mm and the bottom edge at x 0.5-4.0 and 5.25-8.75 mm from the board's left end; none")
+        N.append("  at either end (the lock screws pass 0.25 mm from them, and the housing fits 0.15 mm round the board).")
+        N.append("  File the nubs flush.  JLCPCB's +/-0.1 mm outline tolerance option is worth its price here.")
+        N.append("  QUANTITIES COUNT PANELS (https://jlcpcb.com/help/article/How-do-I-order-a-panel): the order below is")
+        N.append("  %d panels = %d boards, %d of them assembled = %d boards." % (panels, boards, panels_asm, assembled))
+        N.append("")
+    N.append("ASSEMBLY (JLCPCB Standard PCBA, both sides)" if BI.REVB else "ASSEMBLY (JLCPCB economic PCBA, top side only)")
     N.append("  Upload %s_bom.csv and %s_cpl_jlcpcb_upload.csv: %d placements, %d BOM lines, %d Extended (%s)."
              % (NAME, NAME, len(smt), len(by), len(ext), ", ".join(ext) or "none"))
     N.append("  %s_cpl_kicad_native.csv has KiCad's own rotations and positions, for reference: do not upload it." % NAME)
@@ -429,13 +475,19 @@ def main(argv):
     else:
         N.append("  Every polarized part's rotation has been read right in a preview (PLACEMENT_CHECKS.txt).")
     N.append("  Not fitted by JLCPCB (hand_solder.csv): J2, the IEEE-488 plug (NorComp 111-024-113L001 or any 24-pin male,")
-    N.append("  DIP solder, 2.16 mm pitch).  Solder it last, from the top, with the board in the housing's lower half.")
-    tps = sorted((k for k in pads if k and re.match(r"^TP\d+$", k)), key=lambda k: int(k[2:]))
-    N.append("  Test points %s are bare pads; H1, H2 are M2 holes (no hardware)." % ", ".join(tps))
+    if BI.REVB:
+        N.append("  DIP solder, 2.16 mm pitch).  Solder it last, from the top, with the board in the housing (enclosure/).")
+        N.append("  SW1 (BOOT) is two bare pads, not a part.")
+    else:
+        N.append("  DIP solder, 2.16 mm pitch).  Solder it last, from the top, with the board in the housing's lower half.")
+        tps = sorted((k for k in pads if k and re.match(r"^TP\d+$", k)), key=lambda k: int(k[2:]))
+        N.append("  Test points %s are bare pads; H1, H2 are M2 holes (no hardware)." % ", ".join(tps))
     N.append("")
     N.append("COST ESTIMATE for %d boards, %d assembled (JLCPCB list prices as of 2026; parts from their live API):"
              % (boards, assembled))
-    N.append("  PCBs, 4-layer ENIG, %d               ~$%.0f  (about $15 less with lead-free HASL)" % (boards, pcb_cost))
+    N.append(("  PCBs, 4-layer ENIG, %d panels        ~$%.0f  (about $15 less with lead-free HASL)" % (panels, pcb_cost))
+             if BI.REVB else
+             ("  PCBs, 4-layer ENIG, %d               ~$%.0f  (about $15 less with lead-free HASL)" % (boards, pcb_cost)))
     N.append("  assembly setup, stencil, Extended%s ~$%.0f" % (", THT" if n_tht else "    ", setup))
     N.append("  assembly, %d joints a board%s x %d   ~$%.0f" % (n_joints, " (+%d THT)" % n_tht if n_tht else "",
                                                              assembled, per_board * assembled))
@@ -451,14 +503,24 @@ def main(argv):
     N.append("  (US import: JLCPCB collects duty under DDP; budget 35-90% of the goods' value, plus shipping.)")
     # what the adapter needs beyond JLCPCB's order (prices looked up 2026-10-06)
     N.append("  Not in that order, per adapter: the IEEE-488 plug (NorComp 111-024-113L001, Digi-Key $4.22 each),")
-    N.append("  the two housing parts (JLC3DP MJF PA12, about 7.5 g at $0.275/g: about $3 with their minimums),")
-    N.append("  two M2 x 10 thread-forming screws.  A finished adapter, of these first %d: about $%.0f; in a run of"
-             % (assembled, total / assembled + 4.22 + 3 + 0.2))
-    N.append("  5 assembled, about $%.0f." % ((total - parts - per_board * assembled) / 5 + parts / assembled
-                                            + per_board + 4.22 + 3 + 0.2))
+    if BI.REVB:
+        N.append("  the housing (enclosure/, JLC3DP MJF PA12: about $3 a set with their minimums) and its two lock")
+        N.append("  screws.  A finished adapter, of these first %d: about $%.0f." % (assembled, total / assembled + 4.22 + 3 + 0.2))
+    else:
+        N.append("  the two housing parts (JLC3DP MJF PA12, about 7.5 g at $0.275/g: about $3 with their minimums),")
+        N.append("  two M2 x 10 thread-forming screws.  A finished adapter, of these first %d: about $%.0f; in a run of"
+                 % (assembled, total / assembled + 4.22 + 3 + 0.2))
+    if not BI.REVB:
+        N.append("  5 assembled, about $%.0f." % ((total - parts - per_board * assembled) / 5 + parts / assembled
+                                                + per_board + 4.22 + 3 + 0.2))
     if thin:
         N.append("")
         N.append("THIN STOCK (under 10x what %d boards need, or under 100): %s" % (assembled, "; ".join("%s %s stock %d need %d" % t for t in thin)))
+        none = [t for t in thin if t[2] < t[3]]
+        if none:
+            N.append("  NOT ENOUGH TO ORDER: %s.  JLCPCB's 'global sourcing' (they buy it), consigned parts, or the"
+                     % ", ".join("%s %s (%d in stock)" % (t[0], t[1], t[2]) for t in none))
+            N.append("  part left off and soldered by hand.  Check the stock again on the day of the order.")
     if unasked:
         N.append("")
         N.append("NOT CHECKED (no answer from JLCPCB): " + "; ".join(unasked))

@@ -15,13 +15,34 @@
  */
 #pragma once
 #include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 
 typedef enum { L_EOI, L_DAV, L_NRFD, L_NDAC, L_IFC, L_REN, L_ATN, L_SRQ, L_COUNT } gpib_line;
 
 bool hal_lite(void);                    /* GPiBridge Lite (no transceivers)? Read once from the board;
                                            also true for an unknown board: the layer that drives nothing high */
-bool hal_board_known(void);             /* R21 read high or low; false: missing or open, stay off the bus */
+bool hal_board_known(void);             /* R21 read high or low, and GP29's ID (if any) agrees; false: stay off the bus */
+
+/* ---- which board, read once before any pin is driven (board_id.h, BOARD_ID.md) ---- */
+const char *hal_board_name(void);       /* "GPiBridge rev A", "GPiBridge Lite rev B", "GPiBridge rev ? (ID 0.405)", ... */
+char hal_board_rev(void);               /* 'A', 'B', ...; '?': an ID this image does not know */
+void hal_board_json(char *json, size_t n);   /* ',"rev":"B","id":"0.320","id_raw":[up,down,none]' for ++t info */
+
+/* The board's own supplies, from rev B on (GP26 VBUS / 2, GP27 +5V_GPIB / 2, GP28 +1V1),
+ * in millivolts, the ADC's reference taken as 3.3 V.  False: this board cannot measure
+ * them (rev A).  bus5v_mv is -1 where there is no such rail to read (the Lite). */
+typedef struct {
+    int vbus_mv, bus5v_mv, v1v1_mv;
+} hal_rails_mv;
+bool hal_rails(hal_rails_mv *r);
+/* After hal_power(true): has the transceivers' 5 V come up?  Waits for it a while.  True
+ * at once on a board that cannot see it (rev A, the Lite, an ID this image does not know). */
+bool hal_supply_up(void);
+/* While powered: has it gone (a board that can see it, and knows it can)?  One quick look. */
+bool hal_supply_lost(void);
+int hal_bus5v_mv(void);                 /* the last reading behind either; -1: never read */
+uint16_t hal_adc(unsigned input, unsigned samples);   /* the board only: the ADC's mean (input 4: the temperature) */
 void hal_init(void);                    /* pins to their safe state; transceivers unpowered */
 void hal_power(bool on);                /* 5 V to the transceivers (and the green BUS LED); the Lite: its BUS LED */
 void hal_controller(bool on);           /* DC: controller drives ATN, REN, IFC */

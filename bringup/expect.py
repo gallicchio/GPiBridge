@@ -54,6 +54,14 @@ RAILS = {
     'VBUS': ('TP1', 4.40, 5.30),          # USB: 4.40 V is the lowest a low-power port may show (USB 2.0, 7.2.2)
     '+5V_GPIB': ('TP4', 4.75, 5.25),      # the SN75160B/161B's supply range; under 4.75 V the port or cable is weak
 }
+# Rev B on: the board reads them itself (firmware 0.6.0, ++t status and ++t info: vbus_mv,
+# bus5v_mv, v1v1_mv), through its ADC, whose reference is the 3.3 V rail (2 %), and 1 %
+# dividers: the windows above, 3 % wider each way.  With the switch open the 5 V's sense
+# must read under 0.5 V (Q1 opened; the sense's 10 nF on 50 k settles in 3 ms).
+ADC_RAILS = {name: (key, round(RAILS[name][1] * 0.97, 2), round(RAILS[name][2] * 1.03, 2))
+             for name, key in (('VBUS', 'vbus_mv'), ('+1V1', 'v1v1_mv'), ('+5V_GPIB', 'bus5v_mv'))}
+BUS5V_OFF_MAX = 0.5
+
 # Rev A's L1 is JLCPCB's substitute, an unpolarised TDK (DESIGN_NOTES.md risk 8).  The
 # question is the ripple on +1V1 at the regulator's switching rate, bus off and on.
 # Raspberry Pi's own boards show some 10-30 mV peak to peak there; 60 mV is the alarm.

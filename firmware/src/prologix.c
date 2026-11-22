@@ -33,12 +33,17 @@ static int leading_plus;
  * has the line's start; stream_failed: it stopped taking bytes, drop the rest */
 static bool streaming, stream_failed;
 
-/* output to the host, in chunks */
+/* output to the host, in chunks; or, while a line from elsewhere is carried out
+ * (prologix_inband), into that caller's buffer */
 static uint8_t obuf[64];
 static size_t olen;
+static uint8_t *cap;
+static size_t cap_n, cap_max;
 
 static void out_flush(void)
 {
+    if (cap)
+        return;
     if (olen) {
         io->write(obuf, olen);
         olen = 0;
@@ -49,6 +54,11 @@ static void out_flush(void)
 
 static void out_byte(uint8_t b)
 {
+    if (cap) {
+        if (cap_n < cap_max)
+            cap[cap_n++] = b;
+        return;
+    }
     obuf[olen++] = b;
     if (olen == sizeof obuf) {
         io->write(obuf, olen);
@@ -58,7 +68,9 @@ static void out_byte(uint8_t b)
 
 static void reply(const char *fmt, ...)
 {
-    char s[480];          /* ++t info with its extra fields is the longest */
+    /* ++t info with its extra fields is the longest.  Static, not on the stack (2 KB on
+     * the board): reply() is never re-entered (what it calls writes to the host). */
+    static char s[1024];
     va_list ap;
     va_start(ap, fmt);
     int n = vsnprintf(s, sizeof s - 2, fmt, ap);
@@ -96,10 +108,41 @@ void prologix_defaults(prologix_config *c)
     c->read_tmo_ms = 500;
 }
 
+/* What is in flash: as loaded, or as last saved.  A session with "++savecfg 0" changes
+ * prologix_cfg and leaves this alone. */
+static prologix_config stored;
+
+/* an in-band line from another front end with its own address (prologix_inband): that
+ * address is swapped into prologix_cfg for the line, and the serial port's kept here */
+static bool swapped;
+static uint8_t serial_pad;
+static int8_t serial_sad;
+static uint64_t srq_asked_us;           /* when the serial port last asked ++srq or ++spoll */
+
+bool prologix_srq_recent(void) { return srq_asked_us && hal_us() - srq_asked_us < 10000000u; }
+
 static void changed(void)
 {
-    if (savecfg && io->save)
-        io->save(&prologix_cfg);
+    if (savecfg && io->save) {
+        stored = prologix_cfg;
+        if (swapped) {                   /* the other front end's address is never saved as ours */
+            stored.pad = serial_pad;
+            stored.sad = serial_sad;
+        }
+        io->save(&stored);
+    }
+}
+
+/* The settings that change what the adapter is on USB (++t console, ++t usbtmc) are saved
+ * whatever ++savecfg says, and nothing else with them: the adapter reconnects at once, and
+ * a setting not in flash would be gone.  (tools/gpibridge.py and examples/ send
+ * "++savecfg 0" first, so "console-port on" did nothing from 2026-11-19 until 0.5.0.) */
+static void changed_shape(void)
+{
+    stored.console_port = prologix_cfg.console_port;
+    stored.usbtmc = prologix_cfg.usbtmc;
+    if (io->save)
+        io->save(&stored);
 }
 
 void prologix_init(const prologix_io *i, const prologix_config *saved)
@@ -108,16 +151,25 @@ void prologix_init(const prologix_io *i, const prologix_config *saved)
     prologix_defaults(&prologix_cfg);
     if (saved)
         prologix_cfg = *saved;
+    stored = prologix_cfg;
     len = 0;
     esc = overflow = command = streaming = stream_failed = false;
     leading_plus = 0;
 }
 
-static const char *board_name(void)
+static const char *board_name(void) { return hal_board_name(); }   /* hal: R21 and GP29, read at start */
+
+/* ',"vbus_mv":4980,"bus5v_mv":4950,"v1v1_mv":1101' on a board that measures its rails (rev B on) */
+static void rails_json(char *json, size_t n)
 {
-    if (!hal_board_known())
-        return "unknown (R21 not read) " GPIBRIDGE_BOARD;   /* REVB.md 1.8 */
-    return hal_lite() ? "GPiBridge Lite " GPIBRIDGE_BOARD : "GPiBridge " GPIBRIDGE_BOARD;
+    hal_rails_mv r;
+    json[0] = 0;
+    if (!hal_rails(&r))
+        return;
+    if (r.bus5v_mv >= 0)
+        snprintf(json, n, ",\"vbus_mv\":%d,\"bus5v_mv\":%d,\"v1v1_mv\":%d", r.vbus_mv, r.bus5v_mv, r.v1v1_mv);
+    else
+        snprintf(json, n, ",\"vbus_mv\":%d,\"v1v1_mv\":%d", r.vbus_mv, r.v1v1_mv);
 }
 
 /* ---------------------------------------------------------------------------- */
@@ -147,9 +199,10 @@ static bool host_sent_more(void)
  * read begins, the host is waiting for this answer, and anything it sends meanwhile means
  * it has given up: the read ends there, and what it sent is then carried out.  If more was
  * already waiting (several commands in one write), the read is a Prologix's. */
-static void read_until(bool stop_eoi, int stop_char)
+static void read_until(bool stop_eoi, int stop_char, bool quiet)
 {
-    bool host_can_stop = !host_sent_more(), by_host = false;
+    bool host_can_stop = !host_sent_more(), by_host = false, any = false;
+    uint32_t timeouts = gpib_count.timeouts;
     gpib_timeout_us = (uint32_t)prologix_cfg.read_tmo_ms * 1000u;
     gpib_status s = gpib_listen_start(prologix_cfg.pad, prologix_cfg.sad);
     while (s == GPIB_OK) {
@@ -158,6 +211,7 @@ static void read_until(bool stop_eoi, int stop_char)
         s = gpib_listen_byte(&b, &eoi);
         if (s != GPIB_OK)
             break;
+        any = true;
         out_byte(b);
         if (eoi && prologix_cfg.eot_enable)
             out_byte(prologix_cfg.eot_char);
@@ -170,6 +224,10 @@ static void read_until(bool stop_eoi, int stop_char)
     }
     out_flush();
     gpib_idle();                         /* UNT, UNL: the talker cut off is told to stop */
+    if (quiet && !any) {
+        gpib_count.timeouts = timeouts;  /* nothing to say is no error here (++auto 1) */
+        return;
+    }
     if (by_host) {
         if (io->log)
             io->log("{\"event\":\"read\",\"ended\":\"the host sent more, or a reboot is due\"}");
@@ -221,9 +279,31 @@ static void send_line(void)
     if (trace)
         note("write", s);
     if (prologix_cfg.autoread)
-        read_until(true, -1);
+        read_until(true, -1, false);
     else
         gpib_idle();
+}
+
+/* Prologix manual 6.0, 8.2: "In addition, auto command also addresses the instrument at
+ * the currently specified address to TALK or LISTEN.  ++auto 0 addresses the instrument to
+ * LISTEN and ++auto 1 addresses the instrument to TALK", and (section 7) what an
+ * instrument then says goes to the host.  So "++auto 1" reads, as after a write; an
+ * instrument with nothing to say is no error (the read ends at ++read_tmo_ms, or at the
+ * host's next line).  EZGPIB reads that way: a query, "++auto 1", "++auto 0" (Wine, on the
+ * simulated board, 2026-11-21).  Neither touches the bus from a USBTMC in-band line. */
+static void auto_addresses(bool talk)
+{
+    if (cap || !gpib_powered())
+        return;
+    if (talk) {
+        read_until(true, -1, true);
+        return;
+    }
+    uint32_t nobody = gpib_count.no_listener;
+    gpib_timeout_us = WRITE_TIMEOUT_US;
+    gpib_talk_start(prologix_cfg.pad, prologix_cfg.sad);
+    gpib_idle();                         /* (addressed, then let go: the engine leaves nobody addressed) */
+    gpib_count.no_listener = nobody;     /* nobody at the address: no news here */
 }
 
 /* ---------------------------------------------------------------------------- */
@@ -288,23 +368,30 @@ static void tether_command(void)
     const char *what = argc > 1 ? argv[1] : "help";
     int v;
     if (!strcmp(what, "status")) {
-        char extra[160] = "";
+        static char extra[320], rails[80], why[200];
+        extra[0] = why[0] = 0;
         if (io->status_extra)
             io->status_extra(extra, sizeof extra);
+        rails_json(rails, sizeof rails);
+        if (!gpib_powered() && gpib_refusal())
+            snprintf(why, sizeof why, ",\"refused\":\"%s\"", gpib_refusal());
         reply("{\"version\":\"%s\",\"bus_power\":%d,\"bus\":\"%s\",\"srq\":%d,\"addr\":%d,\"bytes_out\":%lu,"
-              "\"bytes_in\":%lu,\"timeouts\":%lu,\"no_listener\":%lu,\"autostart\":%d%s}",
+              "\"bytes_in\":%lu,\"timeouts\":%lu,\"no_listener\":%lu,\"autostart\":%d%s%s%s}",
               GPIBRIDGE_VERSION, gpib_powered(),
               gpib_busy() ? "busy" : !gpib_powered() ? "off" : gpib_is_raw() ? "raw" : "controller",
               gpib_srq(), prologix_cfg.pad, (unsigned long)gpib_count.bytes_out,
               (unsigned long)gpib_count.bytes_in, (unsigned long)gpib_count.timeouts,
-              (unsigned long)gpib_count.no_listener, !prologix_cfg.manual_start, extra);
+              (unsigned long)gpib_count.no_listener, !prologix_cfg.manual_start, rails, why, extra);
     } else if (!strcmp(what, "raw") || !strcmp(what, "lines") || !strcmp(what, "selftest")) {
         bringup_command(argc - 1, argv + 1, reply, board_name());
     } else if (!strcmp(what, "info")) {
-        char info[360] = "";
+        static char info[440], id[80], rails[80];
+        info[0] = 0;
         if (io->info)
             io->info(info, sizeof info);
-        reply("{\"version\":\"%s\",\"board\":\"%s\"%s}", GPIBRIDGE_VERSION, board_name(), info);
+        hal_board_json(id, sizeof id);
+        rails_json(rails, sizeof rails);
+        reply("{\"version\":\"%s\",\"board\":\"%s\"%s%s%s}", GPIBRIDGE_VERSION, board_name(), id, rails, info);
     } else if (!strcmp(what, "identify")) {
         /* both LEDs flash, so one board of several on a bench can be told apart */
         v = 30;
@@ -324,10 +411,41 @@ static void tether_command(void)
     } else if (!strcmp(what, "console") && argc > 2 && number(argv[2], 0, 1, &v)) {
         /* the USB device changes shape: save, then reconnect with the new one */
         prologix_cfg.console_port = v;
-        changed();
+        changed_shape();
         reply("console port %s: reconnecting", v ? "on" : "off");
         out_flush();
         io->reboot(false);
+    } else if (!strcmp(what, "usbtmc")) {
+        /* a USB test-and-measurement interface beside the serial port: the same, saved and
+         * reconnecting.  Off unless asked for: on Windows it shows as a device without a
+         * driver until a VISA is installed.  1: after the serial port, which stays where
+         * every program looks for it.  2: before it, as interface 0, for host software that
+         * looks nowhere else (pyvisa-py's USB backend, 0.8.1); the serial port is then
+         * interface 1. */
+        if (argc == 2) {
+            reply("%d", prologix_cfg.usbtmc);
+        } else if (number(argv[2], 0, 2, &v)) {
+            prologix_cfg.usbtmc = (uint8_t)v;
+            changed_shape();
+            reply("USBTMC interface %s: reconnecting", v == 2 ? "on, first" : v ? "on" : "off");
+            out_flush();
+            io->reboot(false);
+        } else if (!strcmp(argv[2], "fault") && io->usbtmc_fault) {
+            /* The failsafe's test (bringup): the next start, and only that one, has a USBTMC
+             * interface that the firmware refuses, as a descriptor mistake would make it.
+             * USB then never comes up, and after 8 s the firmware restarts without it. */
+            reply("USBTMC interface: one start with a fault built in");
+            out_flush();
+            io->usbtmc_fault();
+        }
+    } else if (!strcmp(what, "echo")) {
+        /* the words after it, back: an answer of a chosen length, for testing a transport */
+        char e[200];
+        size_t k = 0;
+        for (int i = 2; i < argc; i++)
+            k += (size_t)snprintf(e + k, sizeof e - k, "%s%s", i > 2 ? " " : "", argv[i]);
+        e[k < sizeof e ? k : sizeof e - 1] = 0;
+        reply("%s", e);
     } else if (!strcmp(what, "capture")) {
         if (io->capture)
             io->capture(argc > 2 ? argv[2] : "status");
@@ -337,17 +455,22 @@ static void tether_command(void)
         /* 1: on the bus, unless another controller has it; 2: on it regardless */
         if (!v)
             gpib_stop();
-        else if (!gpib_start(v == 2) && io->log)
-            io->log(!hal_board_known()
-                    ? "{\"event\":\"bus\",\"error\":\"R21 (DC) read neither high nor low: which board is not "
-                      "known, so staying off the bus\"}"
-                    : "{\"event\":\"bus\",\"error\":\"another controller holds ATN, REN or IFC: staying off the "
-                      "bus (++t power 2 takes it regardless)\"}");
+        else if (!gpib_start(v == 2) && io->log && gpib_refusal()) {
+            char j[240];
+            snprintf(j, sizeof j, "{\"event\":\"bus\",\"error\":\"%s\"}", gpib_refusal());
+            io->log(j);
+        }
     } else if (!strcmp(what, "ren") && argc > 2 && number(argv[2], 0, 1, &v)) {
         gpib_ren(v);
-    } else if (!strcmp(what, "compat") && argc > 2 && number(argv[2], 0, 1, &v)) {
-        prologix_cfg.compat_ver = v;
-        changed();
+    } else if (!strcmp(what, "compat")) {
+        if (argc == 2) {
+            reply("%d", prologix_cfg.compat_ver);
+        } else if (number(argv[2], 0, 1, &v)) {
+            prologix_cfg.compat_ver = v;
+            changed();
+            if (io->compat)
+                io->compat(v);
+        }
     } else if (!strcmp(what, "trace") && argc > 2 && number(argv[2], 0, 1, &v)) {
         trace = v;
     } else if (!strcmp(what, "bootsel")) {
@@ -363,19 +486,18 @@ static void tether_command(void)
             reply("no watchdog on this build");
         }
     } else {
-        reply("++t status | info | power 0|1|2 | autostart [0|1] | ren 0|1 | compat 0|1 | trace 0|1 | console 0|1 | "
-              "capture start|stop|status|dump | identify [s] | bootsel | crash");
+        reply("++t status | info | power 0|1|2 | autostart [0|1] | ren 0|1 | compat [0|1] | trace 0|1 | console 0|1 | "
+              "usbtmc [0|1|2] | capture start|stop|status|dump | identify [s] | echo text | bootsel | crash");
         reply("++t lines | selftest | raw [dev_listen|dev_talk|ctrl_listen|ctrl_talk | set 0xMASK | "
               "get [up|down] | pe 0|1 | off]");
     }
 }
 
-static void do_command(void)
+static void do_command(char *text)
 {
-    /* split "++word args" (the leading ++ already gone) at spaces */
-    line[len] = 0;
+    /* split "word args" (the leading ++ already gone; NUL at its end) at spaces */
     argc = 0;
-    for (char *p = (char *)line; *p && argc < (int)(sizeof argv / sizeof argv[0]);) {
+    for (char *p = text; *p && argc < (int)(sizeof argv / sizeof argv[0]);) {
         while (*p == ' ' || *p == '\t')
             p++;
         if (!*p)
@@ -403,8 +525,10 @@ static void do_command(void)
             changed();
         }
     } else if (!strcmp(c, "auto")) {
-        if (flag_arg(&cfg->autoread))
+        if (flag_arg(&cfg->autoread)) {
             changed();
+            auto_addresses(cfg->autoread);
+        }
     } else if (!strcmp(c, "eoi")) {
         if (flag_arg(&cfg->eoi))
             changed();
@@ -434,12 +558,14 @@ static void do_command(void)
         }
     } else if (!strcmp(c, "read")) {
         if (argc == 1)
-            read_until(false, -1);
+            read_until(false, -1, false);
         else if (!strcmp(argv[1], "eoi"))
-            read_until(true, -1);
+            read_until(true, -1, false);
         else if (number(argv[1], 0, 255, &v))
-            read_until(false, v);
+            read_until(false, v, false);
     } else if (!strcmp(c, "spoll")) {
+        if (!cap)
+            srq_asked_us = hal_us();
         if (!pad_sad(1, &pad, &sad)) {
             pad = cfg->pad;
             sad = cfg->sad;
@@ -452,6 +578,8 @@ static void do_command(void)
         else
             note("spoll", s);
     } else if (!strcmp(c, "srq")) {
+        if (!cap)
+            srq_asked_us = hal_us();
         reply("%d", gpib_srq() ? 1 : 0);
     } else if (!strcmp(c, "clr")) {
         addressed_command(GPIB_SDC);
@@ -498,8 +626,14 @@ static void do_command(void)
         if (cfg->compat_ver)
             reply("Prologix GPIB-USB Controller version 6.107");
         else
-            reply("%s GPIB-USB controller version %s", hal_board_known() && hal_lite() ? "GPiBridge Lite" : "GPiBridge",
-                  GPIBRIDGE_VERSION);
+            /* "compatible with version 6.107": programs that read a Prologix's version from this
+             * line (KE5FX's GPIB Toolkit takes "ersion %d.%d") find the command set they need
+             * (++auto and ++read need 3.12c or later); our own version ends the line, and
+             * "GPiBridge" starts it (tools/, bringup/ and lab-instrument-control look there).
+             * Until 0.6.0: "GPiBridge GPIB-USB controller version 0.5.0", which KE5FX took for
+             * a Prologix too old to read with (Wine, 2026-11-21). */
+            reply("%s GPIB-USB controller, compatible with version 6.107, firmware %s",
+                  hal_board_known() && hal_lite() ? "GPiBridge Lite" : "GPiBridge", GPIBRIDGE_VERSION);
     } else if (!strcmp(c, "help")) {
         reply("++addr [pad [sad]] | ++auto [0|1] | ++clr | ++eoi [0|1] | ++eos [0-3] | ++eot_enable [0|1] | "
               "++eot_char [n] | ++ifc | ++llo | ++loc | ++mode | ++read [eoi|n] | ++read_tmo_ms [ms]");
@@ -523,7 +657,8 @@ static void end_of_line(void)
         if (io->log)
             io->log("{\"event\":\"input\",\"error\":\"command too long: dropped\"}");
     } else if (command) {
-        do_command();
+        line[len] = 0;
+        do_command((char *)line);
     } else if (len) {
         send_line();
     }
@@ -546,6 +681,49 @@ static void keep(uint8_t c)
             return;
     }
     line[len++] = c;
+}
+
+size_t prologix_inband(const char *text, size_t n, uint8_t *out, size_t max, uint8_t *pad, int8_t *sad)
+{
+    char own[256];                       /* do_command() cuts its text up */
+    while (n && (text[n - 1] == '\r' || text[n - 1] == '\n' || text[n - 1] == ' '))
+        n--;
+    if (n < 2 || text[0] != '+' || text[1] != '+' || n - 2 >= sizeof own)
+        return 0;
+    memcpy(own, text + 2, n - 2);
+    own[n - 2] = 0;
+    cap = out;
+    cap_n = 0;
+    cap_max = max;
+    if (pad && sad) {
+        serial_pad = prologix_cfg.pad;
+        serial_sad = prologix_cfg.sad;
+        prologix_cfg.pad = *pad;
+        prologix_cfg.sad = *sad;
+        swapped = true;
+    }
+    do_command(own);
+    if (swapped) {
+        *pad = prologix_cfg.pad;
+        *sad = prologix_cfg.sad;
+        prologix_cfg.pad = serial_pad;
+        prologix_cfg.sad = serial_sad;
+        swapped = false;
+    }
+    cap = NULL;
+    return cap_n;
+}
+
+bool prologix_streaming(void) { return streaming && !stream_failed; }
+
+void prologix_abandon(void)
+{
+    if (!prologix_streaming())
+        return;
+    gpib_idle();
+    stream_failed = true;                /* the rest of the line is dropped as it comes */
+    if (io->log)
+        io->log("{\"event\":\"write\",\"error\":\"a line too long for the buffer stopped arriving: given up\"}");
 }
 
 void prologix_input(const uint8_t *data, size_t n)

@@ -89,6 +89,105 @@ def test_bare_names_a_board_without_r21(tmp_path):
             assert 'refused' in a.ask('++t selftest')
 
 
+# ---- firmware 0.6.0: which board it is on, and rev B's own rails (firmware/BOARD_ID.md) ----------------
+@pytest.mark.parametrize('label, lite', [('A1', False), ('L1', True)])
+def test_bare_rev_b(tmp_path, label, lite):
+    """A rev B board names itself on GP29 and reads its own rails; the bare step checks them
+    (the scope's job on rev A) and records the board as what it says it is."""
+    b, ctx = make(tmp_path, [dict(label=label, lite=lite, rev='B', cabled=False)])
+    with b:
+        rec = S.step_bare(ctx, label)
+        assert rec['ok'], failed(rec)
+        assert rec['board_name'] == ('GPiBridge Lite rev B' if lite else 'GPiBridge rev B')
+        assert 4.9 < rec['rails_adc']['bus_off']['vbus_mv'] / 1000 < 5.1
+        assert 1.05 < rec['rails_adc']['bus_off']['v1v1_mv'] / 1000 < 1.15
+        assert ('bus5v_mv' in rec['rails_adc']['bus_on']) != lite
+        assert any(d['selftest'] == 'rails' for d in rec['selftest'])
+        assert ctx.state['boards'][f'SIM{label}']['kind'] == rec['board_name']
+
+
+def test_bare_rev_a_has_no_rails(tmp_path):
+    """Rev A, on the same firmware: nothing on GP26-29, so no rails, and a name as before."""
+    b, ctx = make(tmp_path, [dict(label='A1', cabled=False)])
+    with b:
+        rec = S.step_bare(ctx, 'A1')
+        assert rec['ok'], failed(rec)
+        assert rec['board_name'] == 'GPiBridge rev A' and 'rails_adc' not in rec
+        assert rec['info']['id'] == 'none' and 'vbus_mv' not in rec['info']
+
+
+@pytest.mark.parametrize('fault, words', [
+    ('vbus=4.0', ['VBUS']),
+    ('v1v1=0.90', ['+1V1']),
+    ('stuck5v', ['+5V_GPIB gone with the bus off', 'Q1 did not open']),
+    ('no5v', ['++t power 1', 'Q1 did not close']),
+])
+def test_bare_rev_b_rail_faults(tmp_path, fault, words):
+    """Each rail fault fails the bare step, by name: a weak port, the core rail off, the 5 V
+    switch stuck open or closed."""
+    b, ctx = make(tmp_path, [dict(label='A1', rev='B', faults=[fault], cabled=False)])
+    with b:
+        rec = S.step_bare(ctx, 'A1')
+        assert not rec['ok']
+        text = ' '.join(failed(rec)) + ' ' + ' '.join(rec.get('selftest_trouble', []))
+        assert all(w in text for w in words), text
+
+
+def test_rev_b_without_its_5v_stays_off_the_bus(tmp_path):
+    """The 5 V switch never closes: the firmware switches it on, sees nothing come, and lets go
+    again, saying why; the 5 V going away while on the bus is seen by the watch (every 10 ms)."""
+    b, ctx = make(tmp_path, [dict(label='A1', rev='B', faults=['no5v'], cabled=False),
+                             dict(label='A2', rev='B', instrument=True, faults=['drop5v=1.0'], manual=True,
+                                  cabled=False)])
+    with b:
+        with ctx.open('A1') as a:
+            a.cmd('++t power 1')
+            st = a.json('++t status')
+            assert st['bus'] == 'off' and '5 V did not come up' in st['refused']
+        with ctx.open('A2') as a:
+            a.cmd('++t power 1')
+            a.controller()
+            assert a.query(10, '*IDN?').startswith('HEWLETT-PACKARD')   # (the 5 V goes 1 s after the bus came on)
+            time.sleep(1.5)
+            st = a.json('++t status')
+            assert st['bus'] == 'off' and 'went away' in st['refused'], st
+        assert 'went away' in b.uart('A2')
+
+
+def test_rev_b_5v_lost_in_the_middle_of_a_read(tmp_path):
+    """The 5 V goes while a read waits on a silent instrument, ++read_tmo_ms 3000: the read
+    ends within milliseconds of it, not 3 s later with the lines still driven (reviewer, S1,
+    2026-11-21), and the board says why."""
+    b, ctx = make(tmp_path, [dict(label='A1', rev='B', instrument=True, faults=['drop5v=1.0'], manual=True,
+                                  cabled=False)])
+    with b:
+        with ctx.open('A1') as a:
+            a.cmd('++t power 1')
+            t0 = time.monotonic()
+            for c in ('++savecfg 0', '++read_tmo_ms 3000', '++addr 10', '++read eoi'):
+                a.cmd(c)                       # the 33120A has nothing to say: the read waits
+            st = a.json('++t status', timeout=6)    # answered once the read has ended
+            took = time.monotonic() - t0
+            assert st['bus'] == 'off' and 'went away' in st['refused'], st
+            assert took < 1.8, f'the read went on for {took:.2f} s after the bus came on (the 5 V went at 1.0 s)'
+
+
+def test_a_board_newer_than_the_firmware(tmp_path):
+    """GP29 carries a value this firmware was never given (rev D's, reserved in BOARD_ID.md):
+    the board works as the board R21 names, on the bus and with an instrument, and says
+    which revision it could not name; the bare step fails on that alone."""
+    b, ctx = make(tmp_path, [dict(label='A1', ids=(10000, 6800), cabled=False),
+                             dict(label='A2', ids=(10000, 6800), instrument=True, cabled=False)])
+    with b:
+        rec = S.step_bare(ctx, 'A1')
+        assert failed(rec) == ['the board named itself (R21 on DC, and the ID on GP29 from rev B)'], failed(rec)
+        assert rec['board_name'] == 'GPiBridge rev ? (ID 0.405)'
+        with ctx.open('A2') as a:
+            a.cmd('++t power 1')
+            a.controller()
+            assert a.query(10, '*IDN?').startswith('HEWLETT-PACKARD')
+
+
 def test_plug_step(tmp_path):
     b, ctx = make(tmp_path, [dict(label='A1', cabled=False)])
     with b:
@@ -109,6 +208,49 @@ def test_park_after_a_session_by_hand(tmp_path):
             st = a.json('++t status')
             assert (st['bus'], st['autostart']) == ('off', 0)
             assert a.ask('++eos') == '0' and a.ask('++addr') == '1'
+
+
+# ---- which serial port is the GPIB one, in every layout (reviewer S6, 2026-11-21) --------------------------
+LAYOUTS = {  # interface numbers of the GPIB port and the console port (None: off)
+    'default': (0, None), 'console': (0, 2), 'usbtmc 1': (0, None), 'usbtmc 1, console': (0, 2),
+    'usbtmc 2': (1, None), 'usbtmc 2, console': (1, 3),
+}
+
+
+@pytest.mark.parametrize('layout', LAYOUTS)
+@pytest.mark.parametrize('names', [True, False])
+def test_the_gpib_port_is_found_in_every_layout(layout, names):
+    gpib, console = LAYOUTS[layout]
+    ports = [(gpib, 'GPiBridge GPIB' if names else '', '/dev/gpib')]
+    if console is not None:
+        ports.append((console, 'GPiBridge console' if names else '', '/dev/console'))
+    got = A.which_port(list(reversed(ports)))
+    assert got == {'gpib': '/dev/gpib', 'console': '/dev/console' if console is not None else None}
+
+
+@pytest.mark.parametrize('layout', LAYOUTS)
+@pytest.mark.parametrize('names', [True, False])
+def test_the_tool_finds_the_gpib_port_in_every_layout(layout, names, monkeypatch):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location('gpibridge_tool', TOOL)
+    tool_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool_mod)
+    gpib, console = LAYOUTS[layout]
+
+    class P:
+        def __init__(self, itf, name, dev):
+            self.vid, self.pid = tool_mod.USB_IDS[0]
+            self.serial_number, self.device = 'S1', dev
+            self.interface = name if names else None
+            self.location = f'1-6.3.3:1.{itf}'
+    ps = [P(gpib, 'GPiBridge GPIB', '/dev/ttyACM9')]
+    if console is not None:
+        ps.insert(0, P(console, 'GPiBridge console', '/dev/ttyACM8'))
+    monkeypatch.setattr(tool_mod.list_ports, 'comports', lambda: ps)
+    want = {'gpib': '/dev/ttyACM9'}
+    if console is not None:
+        want['console'] = '/dev/ttyACM8'
+    assert tool_mod.ports() == {'S1': want}
 
 
 # ---- tools/gpibridge.py --------------------------------------------------------------------------------------

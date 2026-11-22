@@ -332,7 +332,9 @@ class Router:
                 self.drop(net)
             if path is None:
                 what = ",".join(sorted(self.items[i].what for i in src if self.items[i].what not in ("track", "via")))
-                self.failed.append((net, "from %s" % (what or "a track")))
+                x, y = self.g.pos(next(iter(starts))[1])
+                self.failed.append((net, "from %s at (%.1f, %.1f): the search reached %d cells"
+                                    % (what or "a track", x, y, getattr(self.g, "last_pops", 0))))
                 return False
             self.lay(net, path, width)
             tries += 1

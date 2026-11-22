@@ -1,0 +1,31 @@
+GPiBridgeLite_revB rev B: PLACEMENT CHECKS for JLCPCB's preview
+
+The CPL's rotations are KiCad's plus mfg/jlc_rotation.py's corrections.  Any part
+listed below has not yet been seen right in a preview: its correction is PREDICTED
+from JLCPCB's own drawing of the part, by pin number or by polarity mark
+(jlc_rotation.py says how; the method has been right on every top-side part read
+so far, GPiBridge's eleven included).  In the preview, check each one's pin 1 or
+polarity mark (JLCPCB's dot) against the board, write down any part that is wrong
+and by how much, and put what you saw into jlc_rotation.py.
+
+Not yet seen right in a preview:
+  D1       USB yellow   C130721    LED_0402_1005Metric_Tight
+      correction 0 (predicted): yellow 0402 LED (rev B), by the cathode mark: on the left in both drawings.  JLCPCB numbers its cathode pad 2, so a fit by pad number says 180, which would reverse it (rev A's yellow LED, C2296, was the same)
+      JLCPCB's drawing lies on ours turned 180 (by pin number, 2 pads, worst 0.06 mm): would say 180, see above
+  D2       BUS green    C130723    LED_0402_1005Metric_Tight
+      correction 0 (predicted): green 0402 LED (rev B): as the red
+      JLCPCB's drawing lies on ours as drawn (by pin number, 2 pads, worst 0.11 mm): agrees
+  D3       ERR red      C130719    LED_0402_1005Metric_Tight
+      correction 0 (predicted): red 0402 LED (rev B): cathode mark and pad 1 on the left in both drawings
+      JLCPCB's drawing lies on ours as drawn (by pin number, 2 pads, worst 0.11 mm): agrees
+  J1       USB-C        C2689964   USB_C_Receptacle_HRO_TYPE-C-31-D-06_Vertical
+      correction 0 (predicted): vertical USB-C (rev B): all 16 contacts and 4 shell slots line up by number
+      JLCPCB's drawing lies on ours as drawn (by pin number, 16 pads, worst 0.00 mm): agrees
+  U4       XC6206 3.3V  C5446      SOT-23-3_Tight
+      correction 180 (read): XC6206, U4: as Q1
+      ON THE BACK: KiCad's angle is mirrored first (180 - angle: jlc_rotation.BOTTOM_FLIP,
+      read on ECP5-2ADC-2DAC's back), then corrected; JLCPCB's bottom preview shows it
+      JLCPCB's drawing lies on ours turned 180 (by pin number, 3 pads, worst 0.13 mm): agrees
+
+Read right in a preview already: J3 J4 L1 U1
+No orientation to get wrong (two pads, or symmetric): C_0402_RPi, C_0402_RPi_wide, C_0603_1608Metric_Tight, Crystal_SMD_3225-4Pin_3.2x2.5mm_Tight, R_0402_RPi

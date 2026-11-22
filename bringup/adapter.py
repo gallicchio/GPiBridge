@@ -16,7 +16,12 @@ import termios
 import time
 import tty
 
-VID, PID = 0x1209, 0x0001                 # pid.codes' test PID, until GPiBridge has its own
+# Every USB ID a GPiBridge's firmware has carried or will carry: a board is found by any of
+# them, so an own PID, when there is one, is a line added here (and in tools/gpibridge.py,
+# tools/usbtmc_check.py, tools/gpib_report.py and the udev rule), and boards on older
+# firmware are still found.  (firmware/BOARD_ID.md)
+USB_IDS = [(0x1209, 0x0001)]              # pid.codes' test PID, until GPiBridge has its own
+VID, PID = USB_IDS[0]
 BOOT_VID, BOOT_PID = 0x2E8A, 0x000F       # the RP2350's ROM bootloader
 BY_ID = '/dev/serial/by-id'
 
@@ -175,30 +180,53 @@ EOT = b'\x04'                              # what the adapter appends after EOI 
 
 # -- finding them --------------------------------------------------------------------------
 def _usb(dev):
-    """vendor, product, serial number and interface number of a tty, from sysfs."""
+    """vendor, product, serial number, interface number and interface name of a tty, and the
+    device's product string, from sysfs (the interface name is '' where there is none)."""
     base = f'/sys/class/tty/{os.path.basename(os.path.realpath(dev))}/device'
     try:
         itf = os.path.realpath(base)
         usb = os.path.dirname(itf)
         read = lambda p: open(p).read().strip()
+        try:
+            name = read(f'{itf}/interface')
+        except OSError:
+            name = ''
         return (int(read(f'{usb}/idVendor'), 16), int(read(f'{usb}/idProduct'), 16), read(f'{usb}/serial'),
-                int(read(f'{itf}/bInterfaceNumber'), 16), read(f'{usb}/product'))
+                int(read(f'{itf}/bInterfaceNumber'), 16), read(f'{usb}/product'), name)
     except (OSError, ValueError):
         return None
 
 
+def which_port(ports):
+    """[(interface number, interface name, port)] of one board -> {'gpib': port, 'console': port}.
+    By the interface's name ("GPiBridge GPIB", "GPiBridge console"), which every firmware
+    gives; without names, the lower-numbered is the GPIB port, in every layout (with
+    "++t usbtmc 2" it is interface 1, not 0: reviewer S6, 2026-11-21)."""
+    out = {'gpib': None, 'console': None}
+    named = [p for p in ports if p[1]]
+    if named:
+        for num, name, port in named:
+            out['console' if 'console' in name.lower() else 'gpib'] = port
+        return out
+    for k, (num, name, port) in enumerate(sorted(ports)):
+        out['gpib' if k == 0 else 'console'] = port
+    return out
+
+
 def gpibridges():
     """{serial number: {'gpib': port, 'console': port or None, 'product': str}} of every GPiBridge on USB."""
-    found = {}
+    found, ports = {}, {}
     if not os.path.isdir(BY_ID):
         return found
     for name in sorted(os.listdir(BY_ID)):
         port = os.path.join(BY_ID, name)
         u = _usb(port)
-        if not u or (u[0], u[1]) != (VID, PID):
+        if not u or (u[0], u[1]) not in USB_IDS:
             continue
-        d = found.setdefault(u[2], {'gpib': None, 'console': None, 'product': u[4]})
-        d['gpib' if u[3] == 0 else 'console'] = port
+        ports.setdefault(u[2], []).append((u[3], u[5], port))
+        found.setdefault(u[2], {'product': u[4]})
+    for serial, d in found.items():
+        d.update(which_port(ports[serial]))
     return found
 
 

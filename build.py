@@ -11,6 +11,8 @@ schematic, board, release and docs steps run once for each board.
                                   enclosure, firmware, docs)
     python3 build.py --only board just that step
     python3 build.py --full ...   only GPiBridge's steps (--lite: only the Lite's)
+    python3 build.py --revb ...   rev B's boards (GPIBRIDGE_REV=B): library, schematic, board,
+                                  release, enclosure; the firmware is one image for every board
     python3 build.py --clean      remove what the build makes and git does not keep
 
 Needs KiCad 10 (tools/kienv.py finds it), Inkscape, FreeCAD 0.19+ (freecadcmd),
@@ -68,10 +70,22 @@ CLEAN = ["build", "firmware/build", "firmware/test/test_prologix", "firmware/tes
          "enclosure/out/params.json", "enclosure/out/gpibridge_board.step", "enclosure/out/gpibridgelite_board.step"]
 
 
+REVB_STEPS = ["library", "schematic", "board", "release", "enclosure"]
+
+
 def main(argv):
-    global VARIANTS
+    global VARIANTS, STEPS
     if "--full" in argv or "--lite" in argv:
         VARIANTS = [v for v in ("full", "lite") if "--" + v in argv]
+    if "--revb" in argv:
+        # every script reads GPIBRIDGE_REV (gen/board_info.py); rev A's files are never written
+        os.environ["GPIBRIDGE_REV"] = "B"
+        steps = dict(STEPS)
+        steps["library"] = lambda: py("gen/library.py", "--revb")
+        steps["board"] = each("gen/board.py", "tools/pcb_check.py", "tools/check_plug.py", "tools/via_in_pad.py")
+        steps["schematic"] = lambda: (py("tools/check_pins.py"),
+                                      each("gen/project.py", "gen/schematic.py", "tools/sch_check.py")())
+        STEPS = [(n, steps[n]) for n in REVB_STEPS]
     if "--clean" in argv:
         for p in CLEAN:
             p = os.path.join(ROOT, p)

@@ -12,7 +12,7 @@ KiCad's own libraries are read from the KiCad install (tools/kienv.py).  They
 are CC-BY-SA 4.0 with an exception for designs that use them (see
 hardware/lib/README.md).
 """
-import os, re, shutil, sys
+import os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -20,7 +20,7 @@ sys.path.insert(0, HERE)
 import kienv, kisch
 from sexp import parse, head, kids, kid, val, ser
 import symbols
-from parts import PARTS, LIB
+from parts import PARTS, LIB, LIB_B
 
 HW = os.path.join(ROOT, "hardware")
 LIBDIR = os.path.join(HW, "lib")
@@ -234,7 +234,9 @@ def lib_tables():
           '(options "") (descr "Every symbol GPiBridge uses"))\n)\n' % (LIB, LIB))
     write(os.path.join(HW, "fp-lib-table"),
           '(fp_lib_table\n\t(version 7)\n\t(lib (name "%s") (type "KiCad") (uri "${KIPRJMOD}/lib/%s.pretty") '
-          '(options "") (descr "Every footprint GPiBridge uses"))\n)\n' % (LIB, LIB))
+          '(options "") (descr "Every footprint GPiBridge uses"))\n'
+          '\t(lib (name "%s") (type "KiCad") (uri "${KIPRJMOD}/lib/%s.pretty") '
+          '(options "") (descr "The footprints rev B adds"))\n)\n' % (LIB, LIB, LIB_B, LIB_B))
     write(os.path.join(LIBDIR, "README.md"), LIB_README)
 
 
@@ -250,6 +252,13 @@ Made by `gen/library.py`; do not edit by hand.
   inductor and 0402 footprints from their RP2350A Minimal design
   (`gen/rpi_minimal/`, MIT licence), used so that their regulator layout can be
   copied exactly; and the IEEE-488 plug (`gen/footprints.py`).
+- `GPiBridgeB.pretty/`: what rev B adds (`gen/library.py --revb`): the USB-C
+  standing up, the BOOT pads, and KiCad's footprints with their courtyards
+  drawn close round their pads.  In a folder of its own, so that rev A's board
+  comes out as it was (KiCad reads a whole folder to load one footprint).
+- `GPiBridgeB.3dshapes/`: their 3D models where rev A's folder has none: KiCad's
+  0402 LED and side-entry JST SH, copied, and the standing USB-C, drawn by
+  `gen/models3d.py --revb` from HRO's drawing.
 - `GPiBridge.3dshapes/`: KiCad's STEP models, plus the ones drawn in
   `gen/models3d.py` for parts KiCad's AppImage does not ship (the RP2354A's
   QFN-60, the HRO USB-C, the AOTA inductor, the IEEE-488 plug).
@@ -261,7 +270,37 @@ under CC-BY-SA).  Raspberry Pi's footprints are MIT licensed
 """
 
 
+def add_revb():
+    """Rev B's footprints, into a folder of their own beside rev A's
+    (`gen/library.py --revb`).  Not into rev A's: KiCad reads a whole folder when
+    it loads one footprint from it, and ten more files there gave every footprint
+    of rev A's board another UUID (tracks and vias stayed; found by rebuilding
+    rev A in a copy, 2026-11-21).  Rev A's folder is not rewritten either: a newer
+    KiCad would rewrite its files."""
+    import footprints
+    pretty_b = os.path.join(LIBDIR, LIB_B + ".pretty")
+    os.makedirs(pretty_b, exist_ok=True)
+    n = 0
+    for name, text in sorted(footprints.generated_b(PRETTY, kienv.share()).items()):
+        write(os.path.join(pretty_b, name + ".kicad_mod"), text)
+        n += 1
+    lib_tables()
+    print("library: %d rev B footprints -> %s" % (n, os.path.relpath(pretty_b, ROOT)))
+    # their 3D models: KiCad's, copied (the tight footprints' that the project had none of),
+    # and the vertical USB-C's, drawn by gen/models3d.py
+    shapes_b = os.path.join(LIBDIR, LIB_B + ".3dshapes")
+    os.makedirs(shapes_b, exist_ok=True)
+    for fname, rel in sorted(footprints.MODELS_B_COPY.items()):
+        src = os.path.join(kienv.share(), "3dmodels", rel)
+        shutil.copyfile(src, os.path.join(shapes_b, fname))
+    subprocess.run([sys.executable, os.path.join(HERE, "models3d.py"), "--revb"], check=True)
+    print("library: %d of KiCad's 3D models copied -> %s" % (len(footprints.MODELS_B_COPY), os.path.relpath(shapes_b, ROOT)))
+    return 0
+
+
 def main():
+    if "--revb" in sys.argv:
+        return add_revb()
     share = kienv.share()
     ns = build_symbols(share)
     models = {}

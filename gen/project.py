@@ -56,6 +56,15 @@ DRU = '''(version 1)
 '''
 
 
+if BI.REVB:
+    # rev B's fan-out at the RP2354A uses JLCPCB's 0.2 mm drill in a 0.35 mm pad
+    # (their "0.2mm/(0.3/0.35mm)" via option); everything else is rev A's
+    LIMITS = dict(LIMITS, min_via_diameter=0.35, min_through_hole_diameter=0.2, min_via_annular_width=0.075,
+                  # the plug's ground pins have four spokes in In1, the ground plane; the fills on the
+                  # other layers reach some of them with one, which KiCad would otherwise call starved
+                  min_resolved_spokes=1)
+
+
 def write(hw):
     path = os.path.join(hw, BI.NAME + ".kicad_pro")
     pro = {}
@@ -79,7 +88,9 @@ def write(hw):
     for k in ("lib_footprint_issues", "footprint_symbol_mismatch", "footprint_type_mismatch", "padstack"):
         sev[k] = "ignore"
     sev["isolated_copper"] = "warning"
-    ds["drc_exclusions"] = []
+    # findings reviewed and right as they are (rev B: gen/board.py REVIEWED writes them)
+    ex = os.path.join(BI.CHECKS, "drc_exclusions.json")
+    ds["drc_exclusions"] = json.load(open(ex)) if BI.REVB and os.path.exists(ex) else []
     net = pro.setdefault("net_settings", {})
     net["classes"] = [{"name": n, "track_width": tw, "clearance": cl, "via_diameter": vd, "via_drill": vdr,
                        "diff_pair_width": dw, "diff_pair_gap": dg, "diff_pair_via_gap": dg, "bus_width": 12,

@@ -42,6 +42,24 @@ extern bool fault_no_5v;                 /* the 5 V switch never closes */
 extern bool fault_5v_stuck;              /* the 5 V switch never opens */
 extern int fault_short_a, fault_short_b; /* two bus lines bridged at the plug (GPIO numbers; -1: none) */
 extern bool fault_no_r21;                /* R21 missing or open: DC follows the pad's own pull */
+extern bool fault_5v_lost;               /* the 5 V goes away by itself (set mid-run: a port that browns out) */
+
+/* ---- the analog side: GP26-29 through the ADC (rev B on) ------------------ */
+/* Which board: 'A' leaves GP26-29 bare; 'B' fits rev B's dividers (board_id.h), the
+ * ID resistors by `lite_board`; wire_ids() fits any other pair (a newer board, or one
+ * with an ID resistor open: 0 ohms means not fitted). */
+extern char board_rev;
+extern double id_upper, id_lower;        /* GP29: from 3.3 V, and to ground (ohms; 0: not fitted) */
+extern double pad_pull_ohms;             /* the pads' own pulls (50 k nominal; the datasheet's spread is wider) */
+extern double vbus_v, v1v1_v;            /* the rails the dividers see */
+extern double rail_3v3_v;                /* the ADC's reference and the ID divider's top */
+extern unsigned adc_error_every;         /* every Nth conversion goes wrong (CS.ERR), its result garbage; 0: none */
+extern double bus5v_fall_us;             /* the 5 V's fall once Q1 opens: a time constant (0: at once) */
+extern uint64_t (*wire_clock)(void);     /* the program's clock, for that fall (us) */
+void wire_board(char rev);               /* rev A or B, with lite_board already set */
+void wire_ids(double upper, double lower);
+double bus5v_v(void);                    /* the transceivers' 5 V, as GP27's divider sees it */
+double pin_volts(unsigned pin);          /* GP26-29 as the ADC sees them */
 
 bool mcu_level(unsigned pin);            /* the wire as the RP2354A and the resistors set it, the transceiver aside */
 bool powered(void);                      /* the transceivers have 5 V (the Lite: BUS_PWR_EN, its LED) */
@@ -59,6 +77,7 @@ bool wire(unsigned pin);                 /* the level the RP2354A reads */
  * (override), nothing is asserted off the bus. */
 typedef struct {
     int contention, backpower, drive_high, override, off_bus;
+    int adc_buffer;                      /* an ADC read of a pin whose input buffer was on (RP2350-E9: never) */
 } wire_breaches;
 extern wire_breaches wire_found;
 extern FILE *wire_report;                /* where the first few are printed (NULL: standard output) */

@@ -21,6 +21,8 @@ firmware/external/
 # The host tests and the bus recordings they write (firmware/test/Makefile).
 firmware/test/test_wire
 firmware/test/test_prologix
+firmware/test/test_usbtmc
+firmware/test/test_board
 firmware/test/sim_board
 firmware/test/out/
 

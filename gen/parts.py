@@ -17,6 +17,8 @@ Fields:
 """
 
 LIB = "GPiBridge"
+LIB_B = "GPiBridgeB"       # rev B's own footprints, in a folder of their own: a footprint added to rev A's
+                           # folder changes every UUID in rev A's board (KiCad reads the whole folder)
 
 
 def P(sym, fp, lcsc, mpn, value, match, note=""):
@@ -108,3 +110,47 @@ PARTS.update({
     "HOLE": dict(sym=LIB + ":MountingHole", fp=LIB + ":MountingHole_2.2mm_M2", lcsc=None, mpn="",
                  value="", match=[], note="M2 screw into the housing"),
 })
+
+
+# ---------------------------------------------------------------------------
+# Rev B (GPIBRIDGE_REV=B): the same circuit on a board packed as tightly as
+# JLCPCB assembles.  Footprints with tight courtyards (gen/footprints.py), the
+# USB-C standing up so its cable leaves out of the back, 0402 LEDs, the debug
+# connectors side-entry on the back, BOOT as two pads.  Everything else, the
+# values and the makers' parts, is rev A's.
+def _revb():
+    def fp(key, name, **kw):
+        lib = LIB if name in ("C_0402_RPi", "R_0402_RPi") else LIB_B
+        PARTS[key] = dict(PARTS[key], fp=lib + ":" + name, **kw)
+    fp("SN75160B", "SOIC-20W_7.5x12.8mm_P1.27mm_Tight")
+    fp("SN75161B", "SOIC-20W_7.5x12.8mm_P1.27mm_Tight")
+    fp("XC6206", "SOT-23-3_Tight")
+    fp("AO3401A", "SOT-23_Tight")
+    fp("2N7002", "SOT-23_Tight")
+    fp("Y12M", "Crystal_SMD_3225-4Pin_3.2x2.5mm_Tight")
+    fp("USBC", "USB_C_Receptacle_HRO_TYPE-C-31-D-06_Vertical", lcsc="C2689964", mpn="TYPE-C-31-D-06",
+       match=["TYPE-C-31-D-06"], note="stands on the board, 6.4 mm tall: the cable leaves out of the back")
+    if _BI.LITE:          # (the Lite keeps rev A's top-entry one, on top where the transceivers are not)
+        fp("JSTSH3", "JST_SH_BM03B-SRSS-TB_1x03-1MP_P1.00mm_Vertical_Tight")
+    else:
+        fp("JSTSH3", "JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal_Tight", lcsc="C160403",
+           mpn="SM03B-SRSS-TB(LF)(SN)", match=["SM03B-SRSS-TB"],
+           note="Raspberry Pi debug connector, genuine JST, side entry: on the back, its cable leaves over the top edge")
+    fp("BUTTON", "Boot_Pads_0.8mm", lcsc=None, mpn="", match=[],
+       note="two pads to bridge with tweezers while plugging in: recovery only")
+    fp("LED_Y", "LED_0402_1005Metric_Tight", lcsc="C130721", mpn="NCD0402Y1", match=["NCD0402Y1", "0402"])
+    fp("LED_R", "LED_0402_1005Metric_Tight", lcsc="C130719", mpn="NCD0402R1", match=["NCD0402R1", "0402"])
+    fp("LED_G", "LED_0402_1005Metric_Tight", lcsc="C130723", mpn="NCD0402G1", match=["NCD0402G1", "0402"],
+       note="GPiBridge: on the 5 V transceiver rail through 4.7 k (0.45 mA: as bright as the yellow and red at "
+            "4.5 mA); the Lite: on a 3.3 V pin through 100 R, where its 2.5-3.6 V drop leaves 0-8 mA")
+    fp("C10U", "C_0603_1608Metric_Tight")
+    for key, part in list(PARTS.items()):
+        if part["fp"].endswith(":C_0402_1005Metric"):
+            fp(key, "C_0402_RPi")
+        elif part["fp"].endswith(":R_0402_1005Metric"):
+            fp(key, "R_0402_RPi")
+
+
+import board_info as _BI
+if _BI.REVB:
+    _revb()

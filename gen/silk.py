@@ -126,6 +126,9 @@ class Silk:
                 if name.startswith(PASSIVE_FOOTPRINTS):
                     fp.Remove(it)
                     continue
+                if BI.REVB and fp.GetReference() == "J2":
+                    fp.Remove(it)              # rev B: the flange it draws is wider than the board
+                    continue
                 if not it.IsSolidFill() and pcbnew.ToMM(it.GetWidth()) < STROKE:
                     it.SetWidth(mm(STROKE))
                 self.placed[it.GetLayer()].append(self.box(it.GetBoundingBox(), GAP) + ("%s outline" % fp.GetReference(),))
@@ -165,6 +168,38 @@ class Silk:
         self.board.Add(t)
         self.placed[layer].append((r[0] - GAP, r[1] - GAP, r[2] + GAP, r[3] + GAP, "label %r" % text))
         return r
+
+    def label_any(self, text, spots, **kw):
+        """The first of `spots` ((x, y) or (x, y, angle)) where `text` fits; if none
+        does, the problem is reported for the first."""
+        n = len(self.problems)
+        for k, s in enumerate(spots):
+            x, y = s[0], s[1]
+            a = dict(kw, angle=s[2]) if len(s) > 2 else kw
+            r = self.label(text, x, y, **a)
+            if r is not None:
+                del self.problems[n:]
+                return r
+        del self.problems[n + 1:]
+        return None
+
+    def dot(self, x, y, r=0.2, bottom=False):
+        """A filled dot: pin 1.  Returns why it cannot go at (x, y), or None once placed."""
+        layer = pcbnew.B_SilkS if bottom else pcbnew.F_SilkS
+        box = (x - r, y - r, x + r, y + r)
+        why = self.free(layer, box)
+        if why:
+            return "(%.2f, %.2f): %s" % (x, y, why)
+        s = pcbnew.PCB_SHAPE(self.board)
+        s.SetShape(pcbnew.SHAPE_T_CIRCLE)
+        s.SetCenter(self.P(x, y))
+        s.SetEnd(self.P(x + r, y))
+        s.SetFilled(True)
+        s.SetLayer(layer)
+        s.SetWidth(mm(0.05))
+        self.board.Add(s)
+        self.placed[layer].append((x - r - GAP, y - r - GAP, x + r + GAP, y + r + GAP, "dot"))
+        return None
 
     def line(self, pts, bottom=False, width=STROKE):
         layer = pcbnew.B_SilkS if bottom else pcbnew.F_SilkS
@@ -317,7 +352,7 @@ def apply(board, fps, P, B):
         for pad in fp.Pads():
             xy.setdefault((ref, pad.GetNumber()), B(pad.GetPosition()))
     p = lambda ref, num: xy[(ref, num)]
-    labels(S, p)
+    (labels_b if BI.REVB else labels)(S, p)
     S.references(fps)
     for msg in S.problems:
         print("   SILK: " + msg)
@@ -380,6 +415,86 @@ def labels(S, p):
         return
     # the back, in the strip the plug's flange leaves bare: who, what, when
     bottom(S, p)
+
+
+def labels_b(S, p):
+    """Rev B: what fits, on a board the size of the plug's flange.  On top: the
+    LEDs' meanings, BOOT, pin 1 of the RP2354A and of each transceiver, the plug's
+    end contacts, the name, revision and date, and the repository between the
+    plug's rows (over its tracks, which are under mask).  On the back: the debug
+    connectors' names, each on its own outer side, and between the plug's rows,
+    under where the plug sits, which side it goes on.  No room for the authors and
+    the licences: the repository says them."""
+    lite = BI.LITE
+    # the LEDs, in their columns in the top left corner: each meaning under its column
+    leds = (("D3", "ERR"), ("D1", "USB")) + ((("D2", "BUS"),) if lite else ())
+    for led, name in leds:
+        x = p(led, "1")[0]
+        ylow = max(p(led, "1")[1], p(led, "2")[1])
+        S.label_any(name, [(x, ylow + 3.6, 90), (x, ylow + 3.7, 90), (x, ylow + 3.45, 90)])
+    if not lite:
+        x, y = (p("D2", "1")[0] + p("D2", "2")[0]) / 2, p("D2", "1")[1]
+        S.label_any("BUS", [(x + 0.2, y - 1.28), (x + 0.3, y - 1.3)])
+    # BOOT: its two pads, bridged with tweezers while the cable goes in
+    sx, sy = (p("SW1", "1")[0] + p("SW1", "2")[0]) / 2, p("SW1", "1")[1]
+    S.label_any("BOOT", [(sx - 1.2, sy - 1.05), (sx - 1.3, sy - 1.05), (sx, sy + 1.4), (sx - 0.6, sy + 1.25),
+                         (sx + 0.4, sy + 1.3), (sx - 1.2, sy - 1.25), (sx - 0.4, sy + 1.2), (sx - 0.3, sy + 1.22)])
+    # pin 1 of each transceiver, beside the pad and away from the chip (the RP2354A's
+    # footprint, Raspberry Pi's, draws its own pin-1 circle)
+    marks = []
+    for ref in () if lite else ("U3", "U2"):
+        x, y = p(ref, "1")
+        sgn = 1 if x > p(ref, "2")[0] else -1
+        marks.append((ref, [(x + sgn * d, y + dy) for d in (0.7, 0.85) for dy in (0.75, 0.6, 0.0)]))
+    for ref, spots in marks:
+        whys = []
+        for x, y in spots:
+            why = S.dot(x, y)
+            if why is None:
+                break
+            whys.append(why)
+        else:
+            S.problems.append("pin 1 of %s: no room for its dot (%s)" % (ref, "; ".join(whys[:3])))
+    # the plug's end contacts (its body is on the back: the pins come through here)
+    for c, spots in (("1", [(0.0, 0.0), (0.0, -0.45), (0.0, 0.45)]),
+                     ("12", [(-1.62, 0.0), (-1.7, 0.0), (-1.62, -0.6), (-1.47, 0.0), (-1.47, 0.5)]),
+                     ("24", [(-1.65, 0.0), (-1.72, 0.0), (-1.65, 0.4)])):
+        x, y = p("J2", c)
+        if c == "1":
+            x += 1.27                          # between the pad and the USB-C's slot
+        S.label_any(c, [(x + dx, y + dy) for dx, dy in spots], w=0.6)
+    yc = (p("J2", "1")[1] + p("J2", "13")[1]) / 2
+    xm = (p("J2", "11")[0] + p("J2", "2")[0]) / 2
+    if lite:
+        # the Lite: in the top right corner, which its missing transceivers left bare
+        x = 38.2
+        S.label_any(BI.TITLE, [(x, 1.25), (x - 0.4, 1.25), (x, 1.4)], h=1.1, w=0.8, stroke=0.18)
+        S.label_any("rev %s  %s" % (BI.REV, BI.DATE), [(37.2, 2.95), (37.0, 2.95), (37.2, 3.1)], w=0.65)
+        S.label_any("USB to GPIB", [(x, 4.4), (x, 4.6)])
+    else:
+        # the name, in the corner beside contacts 12 and 24
+        x0 = (0.3 + p("J2", "12")[0] - 1.0) / 2
+        S.label_any(BI.FAMILY, [(x0, 14.75), (x0, 14.95)], h=1.1, w=0.9, stroke=0.18)
+        S.label_any("rev " + BI.REV, [(x0 + 0.85, 16.35), (x0 + 0.95, 16.4)])
+        S.label_any(BI.DATE, [(x0 - 0.65, 17.6), (x0 - 0.65, 17.5)], w=0.6)
+    # the repository, along the gap between the plug's rows
+    # (east of the USB pair's 27 R, and up a little: the Lite's VBUS changes layer in the gap)
+    S.label_any(BI.URL, [(22.2, yc - 0.25), (22.2, yc + 0.25), (22.3, yc - 0.25)])
+    if lite:
+        # the Lite's debug connectors stand on top, their pins toward the plug: each name above
+        for j, name in (("J4", "UART"), ("J3", "SWD")):
+            x = p(j, "2")[0]
+            ytop = min(p(j, "MP")[1], p(j, "2")[1]) - 0.9
+            S.label_any(name, [(x, ytop - 0.65), (x, ytop - 0.8), (x, ytop - 1.0)], h=0.9)
+    # ---- the back -------------------------------------------------------------------
+    if not lite:
+        # the side-entry debug connectors face the top edge: each name on its own outer side
+        for j, name, spots in (("J4", "UART", [(17.85, 4.8, 90), (17.85, 5.0, 90), (17.8, 4.6, 90)]),
+                               ("J3", "SWD", [(36.6, 3.0, 90), (36.6, 3.6, 90), (36.6, 4.2, 90)])):
+            S.label_any(name, spots, bottom=True)
+    # between the plug's rows, on the back: covered by the plug once it is soldered,
+    # read before that
+    S.label_any("the plug goes on this side", [(xm, yc - 0.25), (xm, yc - 0.2), (17.2, yc)], bottom=True)
 
 
 def lite_identity(S, p):

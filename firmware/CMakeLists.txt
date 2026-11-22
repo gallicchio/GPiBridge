@@ -23,7 +23,10 @@ add_executable(gpibridge
     src/main.c
     src/gpib.c
     src/hal_rp2350.c
+    src/board_id.c
     src/prologix.c
+    src/usbtmc.c
+    src/usbtmc_usb.c
     src/bringup.c
     src/usb_descriptors.c
     src/capture.c
@@ -31,6 +34,11 @@ add_executable(gpibridge
     # Raspberry Pi's reset interface (picotool reboot), without the rest of stdio_usb
     ${PICO_SDK_PATH}/src/rp2_common/pico_stdio_usb/reset_interface.c
 )
+# TinyUSB takes one list of class drivers from the application.  The reset interface gives
+# its own through usbd_app_driver_get_cb(); usbtmc_usb.c gives the list of both, so here
+# the SDK's function gets another name.
+set_source_files_properties(${PICO_SDK_PATH}/src/rp2_common/pico_stdio_usb/reset_interface.c
+    PROPERTIES COMPILE_DEFINITIONS "usbd_app_driver_get_cb=pico_reset_app_driver_get")
 target_include_directories(gpibridge PRIVATE src ${PICO_SDK_PATH}/src/rp2_common/pico_stdio_usb/include)
 target_compile_definitions(gpibridge PRIVATE
     PICO_STDIO_USB_ENABLE_RESET_VIA_VENDOR_INTERFACE=1
@@ -42,6 +50,10 @@ target_compile_definitions(gpibridge PRIVATE
     PICO_STDIO_USB_ENABLE_RESET_VIA_BAUD_RATE=0
 )
 target_compile_options(gpibridge PRIVATE -Wall -Wextra -Wno-unused-parameter)
+# Core 0's stack: all of SCRATCH_Y (4 KB), not the SDK's 2 KB.  The deepest path (a "++"
+# command inside a transfer's wait, USB's task under it) was measured at 2.2-2.6 KB by a
+# reviewer on 0.6.0 before its buffers moved off the stack (2026-11-21).
+target_compile_definitions(gpibridge PRIVATE PICO_STACK_SIZE=0x1000)
 target_link_libraries(gpibridge
     pico_stdlib
     pico_unique_id

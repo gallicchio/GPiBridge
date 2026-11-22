@@ -27,11 +27,11 @@ def main():
     kienv.run_cli(["pcb", "drc", "--format", "json", "--severity-all", "--units", "mm", "--schematic-parity",
                    "-o", OUT, PCB], ok=(0, 5))
     d = json.load(open(OUT))
-    items = []
+    items, excluded = [], []
     for key in ("violations", "unconnected_items", "schematic_parity"):
         for v in d.get(key, []):
             v["_group"] = key
-            items.append(v)
+            (excluded if v.get("excluded") else items).append(v)
     kinds = collections.Counter(v.get("type", "?") for v in items)
     for k, n in kinds.most_common():
         print("  %-32s %d" % (k, n))
@@ -47,10 +47,19 @@ def main():
             print("   - %s" % v.get("description", ""))
             for w in where:
                 print("       %s" % w)
-    print("DRC: %d items (%d violations, %d unconnected, %d parity)"
+    if excluded:
+        # reviewed and left as they are (gen/board.py REVIEWED): listed, never counted
+        print("  excluded as reviewed:")
+        for v in excluded:
+            it = v.get("items", [{}])[0]
+            p = it.get("pos", {})
+            print("    %-24s (%.2f, %.2f) %s: %s" % (v.get("type", "?"), p.get("x", 0) - ORIGIN[0], p.get("y", 0) - ORIGIN[1],
+                                                 it.get("description", "")[:40], v.get("comment", "")[:120]))
+    print("DRC: %d items (%d violations, %d unconnected, %d parity)%s"
           % (len(items), sum(1 for v in items if v["_group"] == "violations"),
              sum(1 for v in items if v["_group"] == "unconnected_items"),
-             sum(1 for v in items if v["_group"] == "schematic_parity")))
+             sum(1 for v in items if v["_group"] == "schematic_parity"),
+             "; %d excluded as reviewed" % len(excluded) if excluded else ""))
     return 1 if items else 0
 
 

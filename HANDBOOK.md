@@ -92,7 +92,7 @@ settings (baud rate, flow control) do not matter: it is USB.
 | `++read eoi` | read until the instrument sets EOI (or `++read_tmo_ms` passes with no byte) |
 | `++read N`, `++read` | read until byte N, or until the timeout |
 | (any read) | GPiBridge only, from 0.4.6: if nothing more from the host is waiting when a read begins, anything the host then sends ends the read, and is carried out. A Prologix has no way out of a read that an instrument keeps feeding without EOI (an HP 5316B addressed to talk). Bare CR or LF don't count; several commands sent in one write get a Prologix's read, whole |
-| `++auto 1` | read after every write |
+| `++auto 1` | read after every write. As the Prologix manual has it (8.2), `++auto 1` also addresses the instrument to talk, and its answer, if it has one, comes back at once; `++auto 0` addresses it to listen (from 0.6.0) |
 | `++spoll [N]`, `++srq` | serial poll; the SRQ line |
 | `++clr`, `++trg`, `++loc`, `++llo`, `++ifc` | SDC, GET, GTL, LLO, interface clear |
 | `++eos 0-3`, `++eoi 0/1`, `++eot_enable`, `++eot_char` | terminators |
@@ -103,18 +103,20 @@ GPiBridge's own commands:
 
 | command | does |
 |---|---|
-| `++t status` | JSON: version, board (`GPiBridge rev A` or `GPiBridge Lite rev A`), bus power, who has the bus (`"bus"`: `controller`, `off`, `busy`, `raw`), SRQ, byte and error counters, `usb_ready_ms` (reset to USB configured) |
-| `++t info` | JSON: the serial number, the RP2350's stepping, the temperature sensor's raw count (a reading of the 3.3 V rail), the clock, the watchdog (`wd_load`, `wd_per_ms`: 2,000,000 and 1000 for its 2 s), and why this start happened (`watchdog_reset` 1 after a hang; `boot_reason` 1 timeout, 2 forced) |
+| `++t status` | JSON: version, board (`GPiBridge rev A`, `GPiBridge Lite rev B`, ...: the firmware reads it from the board, `firmware/BOARD_ID.md`), bus power, who has the bus (`"bus"`: `controller`, `off`, `busy`, `raw`), SRQ, byte and error counters, `usb_ready_ms` (reset to USB configured). From 0.6.0: on rev B, the rails in millivolts (`vbus_mv`, `bus5v_mv`, `v1v1_mv`); with the bus off for a reason, `"refused"` says it |
+| `++t info` | JSON: from 0.6.0 the board's revision and ID (`"rev":"B","id":"0.320"`; rev A: `"id":"none"`) and, on rev B, its rails; the serial number, the RP2350's stepping, the temperature sensor's raw count (a reading of the 3.3 V rail), the clock, the watchdog (`wd_load`, `wd_per_ms`: 2,000,000 and 1000 for its 2 s), and why this start happened (`watchdog_reset` 1 after a hang; `boot_reason` 1 timeout, 2 forced) |
 | `++t crash` | hang on purpose: the watchdog restarts the board 2 s later, and the third in a row lands in BOOTSEL. The failsafe's test (`bringup/run.py failsafe`) |
 | `++t trace 1` | log every transfer (UART, and the console port if it is on) |
 | `++t capture start`, `stop`, `status`, `dump` | record the bus; `dump` sends a VCD for PulseView (`BRINGUP.md` §3) |
-| `++t console 1` | add a second serial port, "GPiBridge console" (JSON log and commands); saved; the adapter reconnects. `0` removes it |
-| `++t compat 1` | `++ver` answers with the Prologix string, for software that checks it (EZGPIB) |
+| `++t console 1` | add a second serial port, "GPiBridge console" (JSON log and commands); saved; the adapter reconnects. `0` removes it. Saved whatever `++savecfg` says, and nothing else with it (from 0.5.0) |
+| `++t usbtmc 1`, `2`, `0` | from 0.5.0: add a USB test-and-measurement interface (USBTMC), "As a USB instrument" below; `1` after the serial port, `2` before it; saved the same way; the adapter reconnects. `0` removes it. Alone, it answers the setting |
+| `++t compat 1` | for software that insists on a Prologix: `++ver` answers with the Prologix string and, from 0.5.0, the serial port shows DSR and DCD (carrier) to the PC. `0`: `++ver` is ours again at once, the two lines at the next plug-in. What that does for EZGPIB is not known yet (`COMPATIBILITY.md`) |
+| `++t echo text` | answers `text`: an answer of a chosen length, for testing a transport |
 | `++t power 0/1/2`, `++t ren 0/1` | off the bus; on it (GPiBridge: the transceivers' 5 V) unless another controller holds ATN, REN or IFC, when it stays off and `++t status` says `"bus":"busy"`; `2`: on it regardless. REN |
 | `++t autostart 0` | saved: stay off the bus when plugged in, until `++t power 1` (`1`, the default: take it as soon as USB is configured) |
 | `++t identify [s]` | the yellow and red LEDs flash turn about for `s` seconds (30): which of several adapters is this one? `0` stops |
 | `++t lines` | the sixteen bus lines as the pins read them now, by name |
-| `++t selftest` | with nothing on the GPIB side: the 5 V switch, every receive path, every joint between the RP2354A and the transceivers (the Lite: each line against the others). JSON lines, the last with `"ok"` |
+| `++t selftest` | with nothing on the GPIB side: the 5 V switch, every receive path, every joint between the RP2354A and the transceivers (the Lite: each line against the others); from rev B the rails too, the 5 V off and on. JSON lines, the last with `"ok"` |
 | `++t raw ...` | the lines by hand, for bring-up and fault-finding: `firmware/src/bringup.h` |
 | `++t bootsel` | reboot into the ROM bootloader, for a firmware update |
 
@@ -152,19 +154,17 @@ Nothing to install anywhere: every OS has the drivers built in.
     Prologix: at the bench, on the HP 33120A and the Agilent E3646A;
   - this repository's [`examples/`](examples/), pyserial alone: at the bench;
   - PyVISA 1.16.2 with pyvisa-py 0.8.1 (`PRLGX-ASRL0::/dev/ttyACM0::INTFC`, then
-    `GPIB0::10::INSTR`), and PyMeasure 0.16.0's `PrologixAdapter`: against firmware
-    0.4.6 on the simulated boards, **not yet at the bench**
-    (`firmware/test/compat_check.py`, which `make -C firmware/test` runs). 18 checks on
-    each board, all passing: queries, a binary block holding each of the four bytes that
-    must be escaped, serial poll, clear, trigger, `++auto 1`, and an address with
-    nothing at it;
+    `GPIB0::10::INSTR`), PyMeasure 0.16.0's `PrologixAdapter`, and prologix-gpib-async
+    1.5.0 (through a TCP port, as `ser2net` gives): against firmware 0.5.0 on the
+    simulated boards, **not yet at the bench** (`firmware/test/compat_check.py`, which
+    `make -C firmware/test` runs). 29 checks on each board, all passing: queries, a
+    binary block holding each of the four bytes that must be escaped, serial poll,
+    clear, trigger, `++auto 1`, and an address with nothing at it;
   - **not yet run: EZGPIB and KE5FX's GPIB Toolkit** (Windows). Both raise RTS and
-    wait for CTS, a line that a standard USB serial port (ours) does not have.
-    Microsoft documents that its driver reports CTS as always on. The
-    [AR488](https://github.com/Twilight-Logic/AR488) project's notes say that KE5FX's
-    tools work with an adapter on that driver, and that EZGPIB never finds one unless
-    EZGPIB itself is patched. EZGPIB also looks for "GPIB-USB" in the `++ver` answer:
-    ours has it, and `++t compat 1` makes the answer a Prologix's, word for word.
+    wait for CTS, a line that a standard USB serial port (ours) does not have: the PC's
+    driver makes one up. [`COMPATIBILITY.md`](COMPATIBILITY.md) has what is known, what
+    `++t compat 1` adds for them, and the 20 minutes on a Windows PC that would settle
+    it.
 - **Different:**
   - **The port's name.** A Prologix is an FTDI chip: `/dev/ttyUSB*` on Linux,
     `/dev/cu.usbserial-*` on macOS. This adapter is a standard USB serial port:
@@ -173,7 +173,10 @@ Nothing to install anywhere: every OS has the drivers built in.
   - **The USB IDs**: 1209:0001, not FTDI's 0403:6001. Programs that look for the FTDI
     chip, or talk to it through FTDI's own D2XX library instead of a serial port, will
     not find it.
-  - **`++ver`** says "GPiBridge ..." unless `++t compat 1`.
+  - **`++ver`** says "GPiBridge GPIB-USB controller, compatible with version 6.107,
+    firmware 0.6.0" (from 0.6.0: programs that read a Prologix's version from it, as
+    KE5FX's toolkit does, then know it takes `++auto` and `++read`); with `++t compat 1`,
+    "Prologix GPIB-USB Controller version 6.107".
   - **Device mode** (`++mode 0`, `++lon`, `++status`) is not there yet: this firmware
     is a controller.
 - **PyVISA-py's settings**: it sets `++read_tmo_ms 50`, too short for an instrument in
@@ -186,6 +189,79 @@ Nothing to install anywhere: every OS has the drivers built in.
   intf.timeout = 30000                # this resource's timeout bounds every transfer (a long upload)
   gen = rm.open_resource('GPIB0::10::INSTR')
   ```
+
+### As a USB instrument (USBTMC), from 0.5.0
+
+`++t usbtmc 1` on the serial port, once (saved; the adapter reconnects), and the adapter
+is also a USB test-and-measurement instrument: one instrument, at the interface's own
+address (below). Programs written
+for a USB instrument then drive the GPIB one, with no "++" in them. **So far run with the
+bus off only, on Linux only**: `COMPATIBILITY.md` says with what, and has the plan for the
+rest.
+
+| | Linux | macOS | Windows |
+|---|---|---|---|
+| what appears | `/dev/usbtmcN` (the kernel's `usbtmc` driver), and to a VISA `USB0::0x1209::0x0001::<serial>::3::INSTR` | to PyVISA (pyvisa-py, libusb) the same resource | to NI-VISA, Keysight's or R&S's VISA the same resource. **Without a VISA installed: a device without a driver**, which is why the interface is off unless asked for |
+| to do once | `tools/60-gpibridge.rules` (from 0.5.0 it covers `/dev/usbtmcN`) | `++t usbtmc 2` (below) | install a VISA |
+
+```python
+# Linux, nothing to install: the instrument as a file
+f = open('/dev/usbtmc0', 'r+b', buffering=0)
+f.write(b'++addr 10\n')          # a line for the adapter itself: which instrument
+f.write(b'*IDN?\n')              # this goes to the instrument, EOI on its last byte
+print(f.read(4096))              # its answer, to EOI
+
+# PyVISA (any system), after ++t usbtmc 2 for pyvisa-py's own USB backend
+inst = pyvisa.ResourceManager('@py').open_resource('USB0::0x1209::0x0001::<serial>::0::INSTR')
+inst.write('++addr 10')
+print(inst.query('*IDN?'))
+```
+
+- **The address** is the interface's own, one instrument at a time: at the start the
+  saved `++addr`, then whatever `++addr` sets when it comes in through this interface
+  (`++t status` shows it as `usbtmc_addr`). A program on the serial port changing its
+  `++addr` does not move a VISA program's instrument (until 0.6.0 the two shared one).
+  To change the address the interface starts with, save it as `++addr` on the serial port.
+  A message that begins `++` is not for the instrument: the adapter carries it out as if
+  typed on the serial port, and its answer is the next message read. So `++addr 12`,
+  `++ver` and `++t status` work from a VISA with no other port open. (Other settings
+  sent that way are the serial port's too: `++eos`, `++read_tmo_ms`, ...)
+- **Both ports at once.** A USBTMC read still waiting for its first byte is given up when
+  the serial port uses the bus (its host may have timed out and gone: it would otherwise
+  take the serial port's answer), and answered with an empty message when the bus goes
+  off. The instrument's SRQ is polled for USBTMC only once a program uses the instrument
+  through it, and not while the serial port has asked `++srq` or `++spoll` in the last
+  10 s. A status byte (`viReadSTB`) comes on the interrupt endpoint, as USB488 has it.
+- **Two layouts.** `++t usbtmc 1` puts the interface after the serial port, which stays
+  interface 0 where every program expects it. `++t usbtmc 2` puts it first, as interface
+  0, because some host software looks nowhere else: pyvisa-py's USB backend (0.8.1)
+  does, and with layout 1 it fails and unbinds the serial port's driver while trying
+  (replug). With layout 2 the serial port is `...-if01` on Linux and probably a new
+  `COMn` on Windows. Linux's driver and python-usbtmc take either.
+- **Messages.** What the host sends goes to the instrument as it is, EOI on the last byte
+  of a message; nothing is appended and nothing needs escaping. An answer is read to EOI,
+  or to the host's termination character if it set one.
+- **Waiting.** A read with no answer yet stays open for as long as the host waits: the
+  host's timeout decides, as with any USB instrument, so a slow measurement needs only
+  that raised. Once an answer has begun, `++read_tmo_ms` without another byte ends it:
+  an instrument that sends no EOI (the HP 5370B) answers too, half a second late, or at
+  once if the host sets its termination character to line feed. With the bus off, or
+  nobody at all on it, a read is answered at once with an empty message.
+- **Clear, trigger, status, local.** The host's device clear is a Selected Device Clear;
+  its trigger is a Group Execute Trigger; reading the status byte is a serial poll; REN,
+  go to local and local lockout are what they say.
+- **Service requests.** Once the host has used the interface, an SRQ is answered by the
+  adapter itself: it polls the instrument (which takes the request away) and passes the
+  status byte to the host as a USB488 service request, and again to its next read of the
+  status byte. A `++spoll` on the serial port at that moment would find the request gone.
+- **Both at once.** The serial port goes on working beside it. While either is in the
+  middle of a message to the instrument, the other waits (10 s at most).
+- **If the interface stops the adapter from connecting at all**, it comes back without
+  it by itself after 8 s (`++t status`: `"usbtmc":"fallback"`), and with it again at the
+  next plug-in. `++t usbtmc 0` takes it away for good.
+
+`python3 tools/usbtmc_check.py` checks all of this on Linux through `/dev/usbtmcN`;
+without `--address` nothing it sends reaches the bus.
 
 ### Firmware updates and Prologix programs
 
@@ -217,15 +293,16 @@ Settings saved with `++savecfg` survive updates.
 |---|---|---|
 | USB | yellow | blinking: waiting for the host; steady: configured; brief off: traffic |
 | BUS | green | on the bus: on GPiBridge the transceivers have 5 V (lit by the switched supply itself); on the Lite the firmware lights it at the same moments |
-| ERR | red | a bus error (timeout, no listener) in the last second |
+| ERR | red | a bus error (timeout, no listener) in the last second; steady: the firmware cannot tell which board it is on (R21), or (rev B) the transceivers' 5 V did not come up or went, so it stays off the bus |
 
 ## 5. GPiBridge Lite
 
 - **Bring-up** is section 1, less what the Lite does not have: no TP4 (5 V), no U2 or U3
   to inspect, and its current in step 3 stays near the 20-40 mA of step 1. In step 3,
-  `++t status` must say `"board":"GPiBridge Lite rev A"`: the firmware read R21 (1 k from
-  DC to ground). If it says `GPiBridge`, R21 is missing or open, and the firmware would
-  drive the transceiver controls instead of the bus: stop and look.
+  `++t status` must say `"board":"GPiBridge Lite rev A"` (rev B: `rev B`): the firmware
+  read R21 (1 k from DC to ground). If it says `unknown (R21 not read)`, R21 is missing
+  or open, and the firmware stays off the bus (before 0.4.5 it took such a board for
+  GPiBridge and drove the transceiver controls instead of the bus): stop and look.
 - **One instrument**, or up to three on a short cable: the RP2354A's pins sink 12 mA
   through 100 R each, against the 48 mA of IEEE 488.1's drivers (`DESIGN_NOTES.md` §7).
   For a full bus, use GPiBridge.

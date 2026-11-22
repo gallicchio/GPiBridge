@@ -23,6 +23,41 @@ static bool powered;
 static bool talking;                     /* our transceivers' direction */
 static bool raw;                         /* bring-up has the lines (gpib_raw): the engine stands down */
 static bool busy;                        /* the last start found another controller, and stood back */
+static enum { R_NONE, R_BOARD, R_CONTROLLER, R_SUPPLY, R_SUPPLY_LOST } refused;   /* why the bus is off */
+static int waiting;                      /* inside wait_line(), where USB runs: a USB callback may call in here */
+static uint64_t supply_next;             /* when wait_line() next looks at the transceivers' 5 V */
+
+/* Off the bus at once, with no handshake: every line let go, the transceivers' 5 V off.
+ * For the 5 V gone, and for a stop that comes in the middle of a transfer.  The pin layer
+ * drives nothing once it is unpowered, so the transfer that was under way can only end. */
+static void lose(int why)
+{
+    hal_power(false);
+    powered = raw = talking = busy = false;
+    refused = why;
+    if (why == R_SUPPLY_LOST)
+        gpib_count.no_supply++;
+}
+
+/* The transceivers' 5 V, about every 10 ms, on a board that can see it (rev B on): from
+ * inside every wait on the bus, so a transfer that is waiting when it goes ends within
+ * 10 ms, and from the main loop between transfers (gpib_watch). */
+static bool supply_lost_now(void)
+{
+    if (!powered || !hal_supply_lost())
+        return false;
+    lose(R_SUPPLY_LOST);
+    return true;
+}
+
+static bool supply_gone(void)
+{
+    uint64_t t = hal_us();
+    if (!powered || t < supply_next)
+        return false;
+    supply_next = t + 10000;
+    return supply_lost_now();
+}
 
 /* the engine may use the bus: powered, and not lent to "++t raw" */
 static bool ready(void) { return powered && !raw; }
@@ -33,25 +68,47 @@ const char *gpib_status_name(gpib_status s)
     case GPIB_OK: return "ok";
     case GPIB_TIMEOUT: return "timeout";
     case GPIB_NO_LISTENER: return "no listener";
-    case GPIB_OFF: return raw ? "raw mode" : busy ? "another controller has the bus" : "bus power off";
+    case GPIB_OFF: return raw ? "raw mode" : busy ? "another controller has the bus"
+                   : refused == R_SUPPLY || refused == R_SUPPLY_LOST ? "bus power off: no 5 V for the transceivers"
+                   : "bus power off";
     }
     return "?";
 }
 
-/* wait until a line reaches `state`; USB keeps running about every millisecond */
+/* Wait until a line reaches `state`; USB keeps running about every millisecond.  False on
+ * the time limit, or if the bus went away meanwhile (the 5 V, or a stop from a USB callback:
+ * `powered` is then false, and the callers say GPIB_OFF). */
 static bool wait_line(gpib_line line, bool state, uint32_t limit_us)
 {
     uint64_t t0 = hal_us(), next_idle = t0 + 1000;
-    while (hal_get(line) != state) {
+    bool ok = true;
+    waiting++;
+    if (supply_gone())
+        ok = false;
+    while (ok && hal_get(line) != state) {
         uint64_t t = hal_us();
-        if (t - t0 > limit_us)
-            return false;
+        if (!powered || supply_gone() || t - t0 > limit_us) {
+            ok = false;
+            break;
+        }
         if (t >= next_idle) {
             hal_idle();
             next_idle = t + 1000;
         }
     }
-    return true;
+    waiting--;
+    return ok && powered;
+}
+
+/* What a wait that failed means: a timeout, or the bus gone.  A handshake that goes wrong
+ * is also what the transceivers losing their 5 V looks like (their outputs let go): so
+ * look at once, not at the next 10 ms. */
+static gpib_status failed(void)
+{
+    if (!powered || supply_lost_now())
+        return GPIB_OFF;
+    gpib_count.timeouts++;
+    return GPIB_TIMEOUT;
 }
 
 static void become_talker(void)
@@ -73,13 +130,13 @@ static void become_listener(void)
 static gpib_status send_byte(uint8_t b, bool eoi)
 {
     if (!hal_get(L_NRFD) && !hal_get(L_NDAC)) {
+        if (supply_lost_now())
+            return GPIB_OFF;             /* (nobody listening: or no 5 V, so nothing can be heard) */
         gpib_count.no_listener++;
         return GPIB_NO_LISTENER;
     }
-    if (!wait_line(L_NRFD, false, gpib_timeout_us)) {
-        gpib_count.timeouts++;
-        return GPIB_TIMEOUT;
-    }
+    if (!wait_line(L_NRFD, false, gpib_timeout_us))
+        return failed();
     hal_data_out(b);
     hal_set(L_EOI, eoi);
     hal_delay_us(2);
@@ -88,10 +145,8 @@ static gpib_status send_byte(uint8_t b, bool eoi)
     hal_set(L_DAV, false);
     hal_set(L_EOI, false);
     hal_data_release();
-    if (!ok) {
-        gpib_count.timeouts++;
-        return GPIB_TIMEOUT;
-    }
+    if (!ok)
+        return failed();
     gpib_count.bytes_out++;
     return GPIB_OK;
 }
@@ -101,8 +156,7 @@ static gpib_status receive_byte(uint8_t *b, bool *eoi)
     hal_set(L_NRFD, false);
     if (!wait_line(L_DAV, true, gpib_timeout_us)) {
         hal_set(L_NRFD, true);
-        gpib_count.timeouts++;
-        return GPIB_TIMEOUT;
+        return failed();
     }
     hal_set(L_NRFD, true);
     *b = hal_data_in();
@@ -110,10 +164,8 @@ static gpib_status receive_byte(uint8_t *b, bool *eoi)
     hal_set(L_NDAC, false);
     bool ok = wait_line(L_DAV, false, gpib_timeout_us);
     hal_set(L_NDAC, true);
-    if (!ok) {
-        gpib_count.timeouts++;
-        return GPIB_TIMEOUT;
-    }
+    if (!ok)
+        return failed();
     gpib_count.bytes_in++;
     return GPIB_OK;
 }
@@ -133,10 +185,45 @@ static bool another_controller(void)
     return false;
 }
 
+/* After hal_power(true): the transceivers' 5 V, where the board can see it (rev B on).
+ * If it never came, off again: nothing of ours may stay driven into unpowered chips. */
+static bool supply_came(void)
+{
+    if (hal_supply_up())
+        return true;
+    hal_power(false);
+    gpib_count.no_supply++;
+    refused = R_SUPPLY;
+    return false;
+}
+
+const char *gpib_refusal(void)
+{
+    switch (refused) {
+    case R_BOARD: return "which board is not known (R21 not read, or R21 and GP29 disagree): staying off the bus";
+    case R_CONTROLLER: return "another controller holds ATN, REN or IFC: staying off the bus (++t power 2 takes it regardless)";
+    case R_SUPPLY: return "the transceivers' 5 V did not come up when switched on: off the bus again";
+    case R_SUPPLY_LOST: return "the transceivers' 5 V went away: off the bus";
+    default: return NULL;
+    }
+}
+
+bool gpib_supply_failed(void) { return refused == R_SUPPLY || refused == R_SUPPLY_LOST; }
+
+bool gpib_watch(void)
+{
+    if (!powered || !hal_supply_lost())
+        return false;
+    lose(R_SUPPLY_LOST);                 /* let go of everything at once, and the switch off */
+    return true;
+}
+
 bool gpib_start(bool force)
 {
-    if (!hal_board_known())
+    if (!hal_board_known()) {
+        refused = R_BOARD;
         return false;                    /* R21 not read: which pin layer is not known (REVB.md 1.8) */
+    }
     if (powered && !raw) {
         /* On the bus already ("++t power 1" again): take it again without switching the
          * transceivers off and on, as a Prologix never does either.  Until 0.4.4 this was
@@ -154,14 +241,19 @@ bool gpib_start(bool force)
     hal_power(true);
     hal_delay_us(5000);                  /* the 5 V settles and the transceivers wake */
     talking = false;
+    busy = false;
+    if (!supply_came())
+        return false;
     busy = !force && another_controller();
     if (busy) {
         /* Two controllers on one bus drive ATN, REN and IFC against each other,
          * 48 mA drivers both.  Stand back: off the bus again, and say so. */
         hal_power(false);
         gpib_count.refused++;
+        refused = R_CONTROLLER;
         return false;
     }
+    refused = R_NONE;
     hal_talk(false);                     /* our listener outputs to a known state */
     hal_controller(true);                /* DC low: ATN, REN, IFC are ours (released) */
     hal_totem(true);
@@ -176,6 +268,13 @@ bool gpib_start(bool force)
 void gpib_stop(void)
 {
     busy = false;
+    if (waiting) {
+        /* from a USB callback (suspend, unplug) while a transfer waits on the bus: no
+         * handshake inside a handshake, just let go; the transfer then ends with GPIB_OFF */
+        lose(R_NONE);
+        return;
+    }
+    refused = R_NONE;                    /* off because asked: nothing to explain */
     if (!powered) {
         hal_init();                      /* still: every pin to its safe state */
         return;
@@ -208,13 +307,18 @@ bool gpib_busy(void) { return busy; }
  * IFC, no REN, nothing asserted. */
 void gpib_raw(raw_role role)
 {
-    if (!hal_board_known())
+    if (!hal_board_known()) {
+        refused = R_BOARD;
         return;                          /* bringup.c says why */
+    }
     busy = false;
     if (!powered) {
         hal_init();
         hal_power(true);
         hal_delay_us(5000);
+        if (!supply_came())
+            return;
+        refused = R_NONE;
         powered = true;
         hal_totem(true);
     } else if (!raw) {
@@ -252,6 +356,7 @@ gpib_status gpib_command(const uint8_t *cmd, size_t n)
 {
     if (!ready())
         return GPIB_OFF;
+    gpib_count.commands++;
     hal_set(L_ATN, true);                /* every device stops and listens to commands */
     become_talker();
     hal_delay_us(2);                     /* they answer ATN within 200 ns: NDAC asserted */
@@ -281,8 +386,8 @@ gpib_status gpib_talk_start(int pad, int sad)
     uint8_t cmd[5];
     size_t k = address(cmd, (uint8_t)(GPIB_TAD | gpib_my_address), (uint8_t)(GPIB_LAD | pad), sad, false);
     gpib_status s = gpib_command(cmd, k);
-    if (s != GPIB_OK)
-        return s;
+    if (s != GPIB_OK || !ready())
+        return s != GPIB_OK ? s : GPIB_OFF;
     hal_set(L_ATN, false);               /* data: the addressed device listens to us */
     hal_delay_us(2);
     return GPIB_OK;
@@ -295,14 +400,22 @@ gpib_status gpib_listen_start(int pad, int sad)
     uint8_t cmd[5];
     size_t k = address(cmd, (uint8_t)(GPIB_TAD | pad), (uint8_t)(GPIB_LAD | gpib_my_address), sad, true);
     gpib_status s = gpib_command(cmd, k);
-    if (s != GPIB_OK)
-        return s;
+    if (s != GPIB_OK || !ready())
+        return s != GPIB_OK ? s : GPIB_OFF;
     become_listener();                   /* NRFD, NDAC asserted before ATN goes */
     hal_set(L_ATN, false);               /* data: the addressed device talks */
     return GPIB_OK;
 }
 
 gpib_status gpib_listen_byte(uint8_t *b, bool *eoi) { return ready() ? receive_byte(b, eoi) : GPIB_OFF; }
+
+bool gpib_listen_ready(void)
+{
+    if (!ready() || talking)
+        return false;
+    hal_set(L_NRFD, false);
+    return hal_get(L_DAV);
+}
 
 gpib_status gpib_serial_poll(int pad, int sad, uint8_t *status)
 {
@@ -323,6 +436,8 @@ gpib_status gpib_serial_poll(int pad, int sad, uint8_t *status)
         hal_set(L_ATN, false);
         s = receive_byte(status, &eoi);
     }
+    if (!ready())
+        return GPIB_OFF;                 /* the bus went away in the middle of it */
     hal_set(L_ATN, true);
     become_talker();
     uint8_t done[2] = {GPIB_SPD, GPIB_UNT};

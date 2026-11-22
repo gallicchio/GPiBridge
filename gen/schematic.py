@@ -169,9 +169,10 @@ def lite_bus_side(pin, ry, xR, YV):
     note(xR + 6.0, y - 24.0, "BUS (green): lit while the firmware is on the bus. BUS_PWR_EN is the signal that "
          "switches GPiBridge's transceivers on, which lights the same LED there.", cols=40)
     xt5 = xR + 30.48
-    part("TP", "TP5", xt5, YV + 7.62, value="GND", ref_at=(xt5 + 1.5, YV + 4.0), val_at=(xt5 + 1.5, YV + 5.7),
-         fsize=1.0)
-    gnd(xt5, YV + 7.62)
+    if not BI.REVB:
+        part("TP", "TP5", xt5, YV + 7.62, value="GND", ref_at=(xt5 + 1.5, YV + 4.0), val_at=(xt5 + 1.5, YV + 5.7),
+             fsize=1.0)
+        gnd(xt5, YV + 7.62)
     note(xR + 3.0, ry(gpin("TE_DATA")) + 3.0,
          "R30-R45: 100 R in every line (R30 + the GPIO number). They hold the current to about 35 mA if an "
          "instrument drives a line high while the RP2354A holds it low, and static on a contact reaches the "
@@ -201,6 +202,65 @@ def _plug_grounds(J2):
 
 
 # ---------------------------------------------------------------------------
+def revb_adc(pin, ry, xL):
+    """Rev B: the board measures itself (REVB.md 1.2) and says what it is (1.8)
+    on the RP2354A's four ADC pins, which rev A left open.
+      GP26  VBUS / 2          100 k + 100 k, 10 n
+      GP27  +5V_GPIB / 2      the same (GPiBridge; open on the Lite)
+      GP28  +1V1              through 10 k, so a pin driven by mistake cannot lift the core's rail
+      GP29  the board's ID    10 k and 4.7 k: 1.06 V on GPiBridge rev B, 2.24 V on the Lite rev B
+                              (rev A has nothing here: the pin follows its own pull)"""
+    S.nc(*pin(gpin("GP18")))
+    # Each line runs left from its pin and turns down into the clear space under
+    # the chip's left side: the top row furthest left, so no two cross.  At the
+    # foot: the upper resistor lies to the left, from its rail; the lower one and
+    # the capacitor hang to ground.
+    yN = ry(gpin("GP29")) + 10.16
+    xcol = {"GP29": xL - 10.16, "GP28": xL - 25.4, "GP27": xL - 40.64, "GP26": xL - 55.88}
+
+    def foot(net, name):
+        x, y = xcol[net], ry(gpin(net))
+        W(pin(gpin(net)), (x, y), (x, yN))
+        label(pin(gpin(net))[0] - 9.0, y, name)
+        return x
+
+    def divider(net, src, rtop, rbot, cap, name, top_key="R100K", bot_key="R100K"):
+        x = foot(net, name)
+        l, r = hpart(top_key, rtop, x - 6.35, yN, fsize=1.0)
+        W(r, (x, yN))
+        flag(src, *l)
+        t2, b2 = vpart(bot_key, rbot, x, yN + 5.08, fsize=1.0, ref_at=(x - 1.9, yN + 7.0),
+                       val_at=(x - 1.9, yN + 8.2), justify="right")
+        W((x, yN), t2)
+        gnd(*b2)
+        J(x, yN)
+        if cap:
+            # beside the lower resistor, joined below the foot's own line (the
+            # next line's rail flag stands on that line, 5 mm to the right)
+            tc, bc = vpart("C10N", cap, x + 3.81, yN + 5.08, fsize=1.0)
+            assert abs(tc[1] - t2[1]) < 0.01, (tc, t2)
+            W(t2, tc)
+            J(*t2)
+            gnd(*bc)
+
+    divider("GP26", "VBUS", "R22", "R23", "C26", "VBUS_SENSE")
+    if BI.LITE:
+        S.nc(*pin(gpin("GP27")))
+    else:
+        divider("GP27", "+5V_GPIB", "R24", "R25", "C27", "BUS5V_SENSE")
+    x = foot("GP28", "V1V1_SENSE")
+    l, r = hpart("R10K", "R26", x - 6.35, yN, fsize=1.0)
+    W(r, (x, yN))
+    flag("+1V1", *l)
+    up, down = ("R4K7", "R10K") if BI.LITE else ("R10K", "R4K7")
+    divider("GP29", "+3V3", "R27", "R28", None, "BOARD_ID", top_key=up, bot_key=down)
+    note(xL - 66.0, yN + 17.0,
+         "Rev B measures itself: VBUS and the transceivers' 5 V through 2:1 dividers, the 1.1 V core rail "
+         "through 10 k, and its own name on GP29 (10 k and 4.7 k: 1.06 V is GPiBridge rev B, 2.24 V the Lite "
+         "rev B; rev A has nothing there). '++t info' prints them.", cols=58)
+
+
+# ---------------------------------------------------------------------------
 def draw():
     global S
     S = kisch.Sch(BI.NAME, BI.NAME + ".kicad_sch", paper="A3",
@@ -220,7 +280,7 @@ def draw():
          "load on the bus when unpowered. Their 5 V is switched on by the firmware once the host has configured "
          "the USB port, so the board is off the bus until the firmware is ready. The plug hangs under the board; "
          "everything else is on top.",
-         cols=64, size=1.27)
+         cols=44 if BI.REVB else 64, size=1.27)
 
     # ---- the RP2354A --------------------------------------------------------
     UX, UY = 215.9, 157.48
@@ -359,16 +419,17 @@ def draw():
     note(xvb + 14.0, YV + 2.0, "XC6206: 3.3 V, 200 mA, for the RP2354A only (about 50 mA). Dropout 0.25 V at "
          "100 mA: a USB port sagging to 4.4 V still gives 3.3 V.", cols=34)
     xv = xs["46"] + 25.0
-    tp = part("TP", "TP1", xv, YV, value="VBUS", ref_at=(xv + 1.5, YV - 3.6), val_at=(xv + 1.5, YV - 1.9), fsize=1.0)
-    tp = part("TP", "TP2", xo + 10.16, Y33, value="+3V3", ref_at=(xo + 11.7, Y33 - 3.6), val_at=(xo + 11.7, Y33 - 1.9), fsize=1.0)
-    J(xo + 10.16, Y33)
-    if BI.LITE:
-        W((xin, YV), (xv, YV))                     # the rail ends at its test point (no 5 V switch beyond)
-    else:
-        J(xv, YV)
     x11 = xs[dv[-1]] - 3.81
-    part("TP", "TP3", x11, Y11, value="+1V1", ref_at=(x11 + 1.5, Y11 - 3.6), val_at=(x11 + 1.5, Y11 - 1.9), fsize=1.0)
-    J(x11, Y11)
+    if not BI.REVB:
+        tp = part("TP", "TP1", xv, YV, value="VBUS", ref_at=(xv + 1.5, YV - 3.6), val_at=(xv + 1.5, YV - 1.9), fsize=1.0)
+        tp = part("TP", "TP2", xo + 10.16, Y33, value="+3V3", ref_at=(xo + 11.7, Y33 - 3.6), val_at=(xo + 11.7, Y33 - 1.9), fsize=1.0)
+        J(xo + 10.16, Y33)
+        if BI.LITE:
+            W((xin, YV), (xv, YV))                     # the rail ends at its test point (no 5 V switch beyond)
+        else:
+            J(xv, YV)
+        part("TP", "TP3", x11, Y11, value="+1V1", ref_at=(x11 + 1.5, Y11 - 3.6), val_at=(x11 + 1.5, Y11 - 1.9), fsize=1.0)
+        J(x11, Y11)
 
     # ---- crystal --------------------------------------------------------------
     yi, yo = ry("21"), ry("22")
@@ -448,8 +509,11 @@ def draw():
     label(pin("22")[0] - 7.5, ry("22"), "XOUT")
 
     # ---- spare GPIOs ---------------------------------------------------------------
-    for net in ("GP18", "GP26", "GP27", "GP28", "GP29"):
-        S.nc(*pin(gpin(net)))
+    if not BI.REVB:
+        for net in ("GP18", "GP26", "GP27", "GP28", "GP29"):
+            S.nc(*pin(gpin(net)))
+    else:
+        revb_adc(pin, ry, xL)
 
     if not BI.LITE:
         # ---- the bus side ------------------------------------------------------------------
@@ -564,22 +628,27 @@ def draw():
         # the green BUS LED, lit whenever the transceivers have power, and TP4
         xl = vx2 + 30.48
         flag("+5V_GPIB", xl, YV + 2.54)
-        t, b = vpart("R1K5", "R18", xl, YV + 6.35, fsize=1.0)
+        # rev B's 0402 green is ten times as bright as its yellow and red at the same current:
+        # 4.7 k (0.45 mA) evens them out (review of 2026-11-21); rev A's 0805 kept 1.5 k
+        t, b = vpart("R4K7" if BI.REVB else "R1K5", "R18", xl, YV + 6.35, fsize=1.0)
         W((xl, YV + 2.54), t)
         d2 = part("LED_G", "D2", xl, b[1] + 6.35, rot=90, value="BUS green", ref_at=(xl + 2.8, b[1] + 6.0),
                   val_at=(xl + 2.8, b[1] + 6.6), fsize=1.0)
         W(b, d2.pin("2"))
         gnd(*d2.pin("1"))
         xt4 = xl + 15.24
-        flag("+5V_GPIB", xt4 - 5.08, YV + 7.62)
-        W((xt4 - 5.08, YV + 7.62), (xt4, YV + 7.62))
-        part("TP", "TP4", xt4, YV + 7.62, value="+5V_GPIB", ref_at=(xt4 + 1.5, YV + 4.0), val_at=(xt4 + 1.5, YV + 5.7),
-             fsize=1.0)
+        if not BI.REVB:
+            flag("+5V_GPIB", xt4 - 5.08, YV + 7.62)
+            W((xt4 - 5.08, YV + 7.62), (xt4, YV + 7.62))
+            part("TP", "TP4", xt4, YV + 7.62, value="+5V_GPIB", ref_at=(xt4 + 1.5, YV + 4.0), val_at=(xt4 + 1.5, YV + 5.7),
+                 fsize=1.0)
+        # (the order things are drawn in is the order of the file: rev A's stays as it was)
         note(xl - 3.0, d2.pin("1")[1] + 5.0, "BUS (green): lit whenever the transceivers have power.", cols=26)
-        xt5 = xt4 + 12.7
-        part("TP", "TP5", xt5, YV + 7.62, value="GND", ref_at=(xt5 + 1.5, YV + 4.0), val_at=(xt5 + 1.5, YV + 5.7),
-             fsize=1.0)
-        gnd(xt5, YV + 7.62)
+        if not BI.REVB:
+            xt5 = xt4 + 12.7
+            part("TP", "TP5", xt5, YV + 7.62, value="GND", ref_at=(xt5 + 1.5, YV + 4.0), val_at=(xt5 + 1.5, YV + 5.7),
+                 fsize=1.0)
+            gnd(xt5, YV + 7.62)
 
         # ---- the plug ------------------------------------------------------------------
         hhJ = len(SYMB.PLUG_LEFT) * G / 2 + G / 2
@@ -612,11 +681,12 @@ def draw():
              "listener (drives NRFD, NDAC).", cols=22)
     else:
         lite_bus_side(pin, ry, xR, YV)
-    # mounting holes
-    for k, ref in enumerate(("H1", "H2")):
-        part("HOLE", ref, 106.68 + 10.16 * k, 243.84, value="M2", ref_at=(104.6 + 10.16 * k, 240.2),
-             val_at=(104.6 + 10.16 * k, 247.6), fsize=1.0)
-    note(101.6, 251.46, "H1, H2: M2 holes; the two screws that close the housing pass through them.", cols=30)
+    # mounting holes (rev B has none: it sits between the plug's two lock screws, which the housing carries)
+    if not BI.REVB:
+        for k, ref in enumerate(("H1", "H2")):
+            part("HOLE", ref, 106.68 + 10.16 * k, 243.84, value="M2", ref_at=(104.6 + 10.16 * k, 240.2),
+                 val_at=(104.6 + 10.16 * k, 247.6), fsize=1.0)
+        note(101.6, 251.46, "H1, H2: M2 holes; the two screws that close the housing pass through them.", cols=30)
     return S
 
 

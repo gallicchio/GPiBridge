@@ -1,0 +1,53 @@
+GPiBridge_revB rev B: FABRICATION NOTES (written 2026-11-21; design date 2026-11-21)
+
+BOARD (upload GPiBridge_revB_gerbers.zip)
+  42.70 x 18.45 mm, 4 layers, 1.6 mm, stackup JLC04161H-7628 (impedance control not needed).
+  Surface finish: ENIG (the RP2354A is a 0.4 mm pitch QFN-60).  Mask green, silkscreen white, both sides.
+  Smallest track and gap 0.127 mm (the ribbon from the RP2354A); vias 0.45/0.25 mm, and Raspberry Pi's 0.6/0.25.
+  And 24 vias of 0.35/0.20 mm at the RP2354A's fan-out: JLCPCB's '0.2mm/(0.3/0.35mm)' via option on the
+  order form (it may cost extra: read it off the cart).  The USB-C's four shell legs stand in plated
+  slots, 0.85 x 0.60 mm (JLCPCB's minimum plated slot is 0.5 mm wide); its pegs in a 0.52 mm hole and
+  a 0.72 x 0.52 mm unplated slot.
+  'Remove order number': yes (there is no room for it).  Via covering: tented.
+  Files: GPiBridge_revB-B_Cu.gbr, GPiBridge_revB-B_Mask.gbr, GPiBridge_revB-B_Paste.gbr, GPiBridge_revB-B_Silkscreen.gbr, GPiBridge_revB-Edge_Cuts.gbr, GPiBridge_revB-F_Cu.gbr, GPiBridge_revB-F_Mask.gbr, GPiBridge_revB-F_Paste.gbr, GPiBridge_revB-F_Silkscreen.gbr, GPiBridge_revB-In1_Cu.gbr, GPiBridge_revB-In2_Cu.gbr, GPiBridge_revB-NPTH-drl_map.gbr, GPiBridge_revB-NPTH.drl, GPiBridge_revB-PTH-drl_map.gbr, GPiBridge_revB-PTH.drl, GPiBridge_revB-job.gbrjob
+
+ORDER: 5 panels (30 boards), 2 of them assembled (12 boards).  JLCPCB's minimums are 5 and 2.
+
+PANEL: parts on both sides need JLCPCB's Standard PCBA, whose smallest board is 70 x 70 mm, so this
+  42.70 x 18.45 mm board goes on a panel: 'Panel by JLCPCB', 2 columns x 3 rows (6 boards), 3 mm apart,
+  edge rails 5 mm top and bottom: 88.4 x 71.3 mm.  Stamp holes (mouse bites), not V-cut: copper is 0.3 mm
+  from the edges and a V-cut wants 0.4.  Tabs only where nothing lies within 0.8 mm of the edge: the top
+  edge at x 3.75-7.25 mm and the bottom edge at x 0.5-4.0 and 5.25-8.75 mm from the board's left end; none
+  at either end (the lock screws pass 0.25 mm from them, and the housing fits 0.15 mm round the board).
+  File the nubs flush.  JLCPCB's +/-0.1 mm outline tolerance option is worth its price here.
+  QUANTITIES COUNT PANELS (https://jlcpcb.com/help/article/How-do-I-order-a-panel): the order below is
+  5 panels = 30 boards, 2 of them assembled = 12 boards.
+
+ASSEMBLY (JLCPCB Standard PCBA, both sides)
+  Upload GPiBridge_revB_bom.csv and GPiBridge_revB_cpl_jlcpcb_upload.csv: 68 placements, 28 BOM lines, 11 Extended (C160403, C25100, C130721, C130723, C130719, C2689964, C42411119, C41378174, C882412, C2671348, C20625731).
+  GPiBridge_revB_cpl_kicad_native.csv has KiCad's own rotations and positions, for reference: do not upload it.
+  In the placement preview, check the parts in PLACEMENT_CHECKS.txt: 9 placements of 8 part numbers
+  whose rotation is predicted, not yet seen right.
+  Not fitted by JLCPCB (hand_solder.csv): J2, the IEEE-488 plug (NorComp 111-024-113L001 or any 24-pin male,
+  DIP solder, 2.16 mm pitch).  Solder it last, from the top, with the board in the housing (enclosure/).
+  SW1 (BOOT) is two bare pads, not a part.
+
+COST ESTIMATE for 30 boards, 12 assembled (JLCPCB list prices as of 2026; parts from their live API):
+  PCBs, 4-layer ENIG, 5 panels        ~$23  (about $15 less with lead-free HASL)
+  assembly setup, stencil, Extended, THT ~$102
+  assembly, 256 joints a board (+4 THT) x 12   ~$6
+  parts for 12 boards                   $106.90
+  TOTAL before shipping and duty       ~$238  (~$20 an assembled board; the other 18 bare boards
+  are spares, for parts by hand)
+  (US import: JLCPCB collects duty under DDP; budget 35-90% of the goods' value, plus shipping.)
+  Not in that order, per adapter: the IEEE-488 plug (NorComp 111-024-113L001, Digi-Key $4.22 each),
+  the housing (enclosure/, JLC3DP MJF PA12: about $3 a set with their minimums) and its two lock
+  screws.  A finished adapter, of these first 12: about $27.
+
+THIN STOCK (under 10x what 12 boards need, or under 100): C882412 SN75160BDWR stock 38 need 12; C2671348 SN75161BDWR stock 0 need 12
+  NOT ENOUGH TO ORDER: C2671348 SN75161BDWR (0 in stock).  JLCPCB's 'global sourcing' (they buy it), consigned parts, or the
+  part left off and soldered by hand.  Check the stock again on the day of the order.
+
+Checks passed: DRC clean (DRC: 0 items (0 violations, 0 unconnected, 0 parity); 3 excluded as reviewed); 49 filled zone polygons in the file; every SMD part coded;
+every code's JLCPCB description matches its value and package.
+Land patterns: FOOTPRINT_CHECK.txt (mfg/footprint_check.py: no part wants a hole; 3 note(s) to read).

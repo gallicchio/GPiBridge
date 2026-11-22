@@ -10,6 +10,13 @@ Made by `gen/library.py`; do not edit by hand.
   inductor and 0402 footprints from their RP2350A Minimal design
   (`gen/rpi_minimal/`, MIT licence), used so that their regulator layout can be
   copied exactly; and the IEEE-488 plug (`gen/footprints.py`).
+- `GPiBridgeB.pretty/`: what rev B adds (`gen/library.py --revb`): the USB-C
+  standing up, the BOOT pads, and KiCad's footprints with their courtyards
+  drawn close round their pads.  In a folder of its own, so that rev A's board
+  comes out as it was (KiCad reads a whole folder to load one footprint).
+- `GPiBridgeB.3dshapes/`: their 3D models where rev A's folder has none: KiCad's
+  0402 LED and side-entry JST SH, copied, and the standing USB-C, drawn by
+  `gen/models3d.py --revb` from HRO's drawing.
 - `GPiBridge.3dshapes/`: KiCad's STEP models, plus the ones drawn in
   `gen/models3d.py` for parts KiCad's AppImage does not ship (the RP2354A's
   QFN-60, the HRO USB-C, the AOTA inductor, the IEEE-488 plug).

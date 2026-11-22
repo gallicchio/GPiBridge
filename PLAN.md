@@ -91,9 +91,9 @@ sees 1 = asserted.
 
 ## 3. Firmware (RP2350, Pico SDK 2 + TinyUSB)
 
-This section is the target. v0.1.0 (`firmware/README.md`) has the Prologix
+This section is the target. The firmware (`firmware/README.md`) has the Prologix
 personality, the console, the reset interface and the failsafes, with the bus engine
-in C. USBTMC, PIO and A/B images are still to come.
+in C, and from 0.5.0 (2026-11-20) USBTMC. PIO and A/B images are still to come.
 
 **USB composite device:**
 1. **CDC 0, "GPiBridge GPIB"**: the Prologix-compatible controller (`++` commands,
@@ -105,7 +105,13 @@ in C. USBTMC, PIO and A/B images are still to come.
    written for an LLM to read.
 3. **USBTMC/USB488** for one GPIB address at a time: `/dev/usbtmcN`, VISA
    `USB0::...::INSTR`, with REN control, SRQ as an interrupt-IN, and READ_STATUS_BYTE as
-   a serial poll.
+   a serial poll. In 0.5.0 as planned, with three things the plan did not have:
+   - it is off unless asked for (`++t usbtmc 1`), since Windows shows a device without a
+     driver until a VISA is installed;
+   - a second layout (`++t usbtmc 2`) puts it at interface 0, where some host software
+     alone looks (`COMPATIBILITY.md`);
+   - a message that begins "++" is a line for the adapter itself, so a VISA program can
+     set the address, and the transport can be tested with no instrument.
 4. **Reset interface** for `picotool reboot -f -u`, so reflashing needs no button.
 
 **Bus engine.**
@@ -113,7 +119,9 @@ in C. USBTMC, PIO and A/B images are still to come.
   a passive bus sniffer.
 - In C: controller functions (IFC, REN, ATN with addressing, SDC, DCL, GET, LLO, GTL,
   serial and parallel poll), and timeouts everywhere.
-- A mutex arbitrates between the CDC and USBTMC front ends.
+- A mutex arbitrates between the CDC and USBTMC front ends. (0.5.0: no mutex is needed,
+  since both run from the one main loop; while either is in the middle of a message the
+  other's input waits in its USB buffer, 10 s at most.)
 
 **Safety.**
 - The transceivers stay powered off until the pins are configured.
@@ -182,7 +190,17 @@ Status: `[ ]` to do, `[~]` under way, `[x]` done.
     - host tests: `test_prologix`, `test_wire`, and sigrok's decoder on the simulated
       bus.
 
-    Still to do: USBTMC/USB488, device mode, the PIO engine, A/B images.
+    0.5.0 (2026-11-20): USBTMC/USB488 (`usbtmc.c`, `usbtmc_usb.c`), with `test_usbtmc`
+    and, on board A1 with the bus off, Linux's usbtmc driver, python-usbtmc and PyVISA;
+    not yet with an instrument, nor on Windows or macOS (`COMPATIBILITY.md`).
+
+    0.6.0 (2026-11-21): one image for every board, past and future: it reads R21 and,
+    from rev B, GP29's divider at start, and keeps the contract in `firmware/BOARD_ID.md`
+    (the frozen GPIO map, R21, the ID values given out and reserved, the settings'
+    layout, the USB IDs the host tools accept). Rev B's rails in `++t status`, `info`
+    and `selftest`; the transceivers' 5 V checked before they are driven.
+
+    Still to do: device mode, the PIO engine, A/B images.
 11. [x] Host tool `tools/gpibridge.py`: find the device, console client, flash, test.
 12. [x] Documents: `README.md`, `HANDBOOK.md`, `AGENTS.md`, `DESIGN_NOTES.md`,
     `firmware/README.md`, `docs/` (renders, pinout, schematic PDF).

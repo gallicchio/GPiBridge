@@ -93,7 +93,8 @@ def usb():
     for p in A.prologix_ports():
         print(f'Prologix    {p}')
     if not (here or A.usb_devices(A.BOOT_VID, A.BOOT_PID)):
-        print('no GPiBridge on USB, neither running (1209:0001) nor in BOOTSEL (2e8a:000f)')
+        print('no GPiBridge on USB, neither running (%s) nor in BOOTSEL (2e8a:000f)'
+              % ', '.join('%04x:%04x' % i for i in A.USB_IDS))
     return 0
 
 

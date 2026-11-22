@@ -2,6 +2,7 @@
 #include "bringup.h"
 #include "gpib.h"
 #include "gpib_hal.h"
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -100,19 +101,62 @@ static void raw_command(int argc, char **argv, void (*say)(const char *fmt, ...)
     }
 }
 
+/* The board's own rails (rev B on), read by its ADC: VBUS, +1V1, and the transceivers'
+ * 5 V with the switch off and then on.  Wide windows: this is the board, not the port
+ * (bringup/expect.py holds the bring-up's own).  Says one line; false if any is out. */
+#define VBUS_MIN_MV 4200
+#define VBUS_MAX_MV 5600
+#define V1V1_MIN_MV 1000
+#define V1V1_MAX_MV 1200
+#define BUS5V_OFF_MAX_MV 500
+#define BUS5V_ON_MIN_MV 4200
+
+static bool rails_check(void (*say)(const char *fmt, ...), const hal_rails_mv *off, const hal_rails_mv *on)
+{
+    char bad[200] = "";
+    size_t k = 0;
+#define BAD(...) (k += (size_t)snprintf(bad + k, k < sizeof bad ? sizeof bad - k : 0, __VA_ARGS__))
+    if (off->vbus_mv < VBUS_MIN_MV || off->vbus_mv > VBUS_MAX_MV)
+        BAD("%sVBUS %d mV (%d-%d)", k ? "; " : "", off->vbus_mv, VBUS_MIN_MV, VBUS_MAX_MV);
+    if (off->v1v1_mv < V1V1_MIN_MV || off->v1v1_mv > V1V1_MAX_MV)
+        BAD("%s+1V1 %d mV (%d-%d)", k ? "; " : "", off->v1v1_mv, V1V1_MIN_MV, V1V1_MAX_MV);
+    if (off->bus5v_mv > BUS5V_OFF_MAX_MV)
+        BAD("%s+5V_GPIB %d mV with the switch off (under %d: Q1 did not open)", k ? "; " : "", off->bus5v_mv,
+            BUS5V_OFF_MAX_MV);
+    if (on->bus5v_mv >= 0 && on->bus5v_mv < BUS5V_ON_MIN_MV)
+        BAD("%s+5V_GPIB %d mV with the switch on (%d or more: Q1 did not close)", k ? "; " : "", on->bus5v_mv,
+            BUS5V_ON_MIN_MV);
+#undef BAD
+    if (off->bus5v_mv >= 0)
+        say("{\"selftest\":\"rails\",\"vbus_mv\":%d,\"v1v1_mv\":%d,\"bus5v_off_mv\":%d,\"bus5v_on_mv\":%d,"
+            "\"bad\":\"%s\"}", off->vbus_mv, off->v1v1_mv, off->bus5v_mv, on->bus5v_mv, bad);
+    else
+        say("{\"selftest\":\"rails\",\"vbus_mv\":%d,\"v1v1_mv\":%d,\"bad\":\"%s\"}", off->vbus_mv, off->v1v1_mv,
+            bad);
+    return !bad[0];
+}
+
 /* With nothing on the GPIB side.  GPiBridge: the transceivers' bus pins rest
  * on their own terminations, so every receive path must read "released"
  * whatever the pad's pull says (a pin that follows the pull is an open joint
  * or a dead channel), and with the 5 V off every pin must fall to its
  * pull-down (a pin that stays high says the switch never opened).  The Lite:
- * every pin follows the pulls, and asserting one line moves that line only. */
+ * every pin follows the pulls, and asserting one line moves that line only.
+ * From rev B, the board's rails as well (rails_check). */
 static void selftest(void (*say)(const char *fmt, ...), const char *board)
 {
     bool was_on = gpib_powered(), was_raw = gpib_is_raw();
     raw_role was_role = role;
     bool ok = true;
+    hal_rails_mv off_rails, on_rails;
 
     gpib_stop();
+    bool rails = hal_rails(&off_rails);  /* the 5 V off: given up to 50 ms to fall (A1's fell below 0.2 V in 2.9 ms) */
+    for (int ms = 0; rails && off_rails.bus5v_mv > BUS5V_OFF_MAX_MV && ms < 50; ms++) {
+        hal_delay_us(1000);
+        hal_rails(&off_rails);
+    }
+    on_rails = off_rails;
     if (hal_lite()) {
         enter(RAW_DEV_LISTEN);
         uint16_t up = hal_raw_get(+1), down = hal_raw_get(-1), bad = 0;
@@ -136,6 +180,8 @@ static void selftest(void (*say)(const char *fmt, ...), const char *board)
             ok = false;
         for (int r = 0; r < RAW_ROLES; r++) {
             enter((raw_role)r);
+            if (r == 0 && rails)
+                hal_rails(&on_rails);        /* the 5 V on (if it came) */
             uint16_t reads = hal_raw_reads(), up = hal_raw_get(+1), down = hal_raw_get(-1);
             say("{\"selftest\":\"%s\",\"reads\":\"0x%04x\",\"up\":\"0x%04x\",\"down\":\"0x%04x\"}", role_name[r],
                 reads, up, down);
@@ -144,6 +190,8 @@ static void selftest(void (*say)(const char *fmt, ...), const char *board)
         }
     }
     gpib_stop();
+    if (rails && !rails_check(say, &off_rails, &on_rails))
+        ok = false;
     if (was_raw)
         enter(was_role);
     else if (was_on)

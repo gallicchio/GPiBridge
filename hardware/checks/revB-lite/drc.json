@@ -1,0 +1,125 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-11-21T12:19:47",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint attributes don't match symbol",
+            "key": "footprint_symbol_mismatch"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Padstack is questionable",
+            "key": "padstack"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        },
+        {
+            "description": "Footprint not found in libraries",
+            "key": "lib_footprint_issues"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.7",
+    "schematic_parity": [],
+    "source": "GPiBridgeLite_revB.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "comment": "USB-C locating peg hole under the GPIB plug's standoff plate: the 0.40 mm peg is about 0.4 mm long and ends inside the 1.6 mm board (HRO's drawing, 2026-11-21)",
+            "description": "NPTH inside courtyard",
+            "excluded": true,
+            "items": [
+                {
+                    "description": "NPTH pad of J1",
+                    "pos": {
+                        "x": 134.45,
+                        "y": 115.005
+                    },
+                    "uuid": "e9c5515e-757b-4143-865f-08f3c3720d98"
+                },
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 115.005
+                    },
+                    "uuid": "162c0185-e32a-44f1-8f65-7c2e0497ce00"
+                }
+            ],
+            "severity": "error",
+            "type": "npth_inside_courtyard"
+        },
+        {
+            "comment": "USB-C shell leg slot under the GPIB plug's standoff plate: the 0.95 mm leg ends inside the 1.6 mm board and the slot's ring on the back is under mask (HRO's drawing, 2026-11-21)",
+            "description": "PTH inside courtyard",
+            "excluded": true,
+            "items": [
+                {
+                    "description": "PTH pad SH [GND] of J1",
+                    "pos": {
+                        "x": 135.8,
+                        "y": 112.855
+                    },
+                    "uuid": "03d5c019-99e4-40c5-8eaa-8e8b0d57a13d"
+                },
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 115.005
+                    },
+                    "uuid": "162c0185-e32a-44f1-8f65-7c2e0497ce00"
+                }
+            ],
+            "severity": "error",
+            "type": "pth_inside_courtyard"
+        },
+        {
+            "comment": "USB-C shell leg slot under the GPIB plug's standoff plate: the 0.95 mm leg ends inside the 1.6 mm board and the slot's ring on the back is under mask (HRO's drawing, 2026-11-21)",
+            "description": "PTH inside courtyard",
+            "excluded": true,
+            "items": [
+                {
+                    "description": "PTH pad SH [GND] of J1",
+                    "pos": {
+                        "x": 135.8,
+                        "y": 117.155
+                    },
+                    "uuid": "ddbfcdfa-1da0-41a9-8861-1e1b4728d14c"
+                },
+                {
+                    "description": "Footprint J2",
+                    "pos": {
+                        "x": 121.35,
+                        "y": 115.005
+                    },
+                    "uuid": "162c0185-e32a-44f1-8f65-7c2e0497ce00"
+                }
+            ],
+            "severity": "error",
+            "type": "pth_inside_courtyard"
+        }
+    ]
+}

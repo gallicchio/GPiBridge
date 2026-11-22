@@ -8,6 +8,19 @@
  *   interfaces 0-1  CDC "GPiBridge GPIB"
  *   interfaces 2-3  CDC "GPiBridge console"   JSON logs and commands
  *   interface 4     the reset interface
+ * With "++t usbtmc 1" (the same) a USB test-and-measurement interface, USB488, after the
+ * rest, so that the serial port and the reset interface keep their numbers: every program
+ * finds the serial port where it was.
+ *   interface 3, or 5 with the console   USBTMC "GPiBridge USBTMC" (usbtmc_usb.c)
+ * With "++t usbtmc 2" it comes first, and the rest move up by one:
+ *   interface 0                          USBTMC
+ *   interfaces 1-2 (3-4 the console)     the serial ports
+ *   interface 3, or 5 with the console   the reset interface
+ * Some host software looks for USBTMC at interface 0 only: pyvisa-py's USB backend (0.8.1)
+ * takes interface 0 whatever it is, and unbinds its kernel driver first, which with
+ * layout 1 is the serial port's (A1, 2026-11-20).  Linux's usbtmc driver takes either
+ * (/dev/usbtmcN); Windows needs a VISA's USBTMC driver, and shows a device without a
+ * driver until then, which is why the interface is off unless asked for.
  *
  * Windows binds its built-in drivers by itself: usbser to the serial ports
  * (Windows 10 and later), and WinUSB to the reset interface, which the
@@ -21,6 +34,7 @@
  * Serial number: the flash's unique ID, so two adapters never look alike.
  */
 #include "tusb.h"
+#include "device/usbd_pvt.h"
 #include "pico/unique_id.h"
 #include "pico/usb_reset_interface.h"
 #include "usb_descriptors.h"
@@ -29,7 +43,7 @@
 #define VID 0x1209
 #define PID 0x0001
 
-enum { STR_LANG = 0, STR_MANUFACTURER, STR_PRODUCT, STR_SERIAL, STR_GPIB, STR_CONSOLE, STR_RESET };
+enum { STR_LANG = 0, STR_MANUFACTURER, STR_PRODUCT, STR_SERIAL, STR_GPIB, STR_CONSOLE, STR_RESET, STR_TMC };
 
 #define EP_GPIB_NOTIF    0x81
 #define EP_GPIB_OUT      0x02
@@ -37,10 +51,22 @@ enum { STR_LANG = 0, STR_MANUFACTURER, STR_PRODUCT, STR_SERIAL, STR_GPIB, STR_CO
 #define EP_CONSOLE_NOTIF 0x83
 #define EP_CONSOLE_OUT   0x04
 #define EP_CONSOLE_IN    0x84
+#define EP_TMC_OUT       0x05
+#define EP_TMC_IN        0x85
+#define EP_TMC_INT       0x86
+/* 16, not 8: a SERIAL_STATE notification is 10 bytes, and goes in one packet (usb_serial_state) */
+#define NOTIF_SIZE 16
 #define TUD_RPI_RESET_DESC_LEN 9
 #define MAX_POWER_MA 300            /* the transceivers at most 220, the rest about 50 */
 
-static const tusb_desc_device_t device = {
+/* bcdDevice: 0x0210 for this descriptor set (0.5.0 made the notification endpoints 16
+ * bytes; until then 0x0200), plus the layout: bit 0 the console, bits 1-2 "++t usbtmc".
+ * Windows keeps what it has read of a device (its Microsoft OS descriptors among it) by
+ * vendor, product and bcdDevice; the reset interface's number in those descriptors moves
+ * with the layout, so each layout, and each change of descriptors, must have its own
+ * number.  Bump the 0x0210 whenever a descriptor changes. */
+#define BCD_DEVICE 0x0210
+static tusb_desc_device_t device = {
     .bLength = sizeof(tusb_desc_device_t),
     .bDescriptorType = TUSB_DESC_DEVICE,
     .bcdUSB = 0x0210,                    /* 2.1: Windows then reads the BOS descriptor */
@@ -50,7 +76,7 @@ static const tusb_desc_device_t device = {
     .bMaxPacketSize0 = CFG_TUD_ENDPOINT0_SIZE,
     .idVendor = VID,
     .idProduct = PID,
-    .bcdDevice = 0x0200,
+    .bcdDevice = BCD_DEVICE,             /* the layout's bits added in usb_descriptors_init() */
     .iManufacturer = STR_MANUFACTURER,
     .iProduct = STR_PRODUCT,
     .iSerialNumber = STR_SERIAL,
@@ -61,33 +87,83 @@ static const tusb_desc_device_t device = {
     TUD_RPI_RESET_DESC_LEN, TUSB_DESC_INTERFACE, (itf), 0, 0, TUSB_CLASS_VENDOR_SPECIFIC, \
     RESET_INTERFACE_SUBCLASS, RESET_INTERFACE_PROTOCOL, STR_RESET
 
+/* USBTMC, USB488: Bulk-OUT, Bulk-IN, and the interrupt endpoint for status bytes and SRQ */
+#define TMC_DESC_LEN (TUD_USBTMC_IF_DESCRIPTOR_LEN + TUD_USBTMC_BULK_DESCRIPTORS_LEN + TUD_USBTMC_INT_DESCRIPTOR_LEN)
+#define TMC_ITF_DESC(itf) \
+    TUD_USBTMC_IF_DESCRIPTOR((itf), 3, STR_TMC, TUD_USBTMC_PROTOCOL_USB488), \
+    TUD_USBTMC_BULK_DESCRIPTORS(EP_TMC_OUT, EP_TMC_IN, 64), TUD_USBTMC_INT_DESCRIPTOR(EP_TMC_INT, 8, 4)
+#define CDC_GPIB_DESC(itf) TUD_CDC_DESCRIPTOR((itf), STR_GPIB, EP_GPIB_NOTIF, NOTIF_SIZE, EP_GPIB_OUT, EP_GPIB_IN, 64)
+#define CDC_CONSOLE_DESC(itf) \
+    TUD_CDC_DESCRIPTOR((itf), STR_CONSOLE, EP_CONSOLE_NOTIF, NOTIF_SIZE, EP_CONSOLE_OUT, EP_CONSOLE_IN, 64)
+#define ONE_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_RPI_RESET_DESC_LEN)
+#define TWO_LEN (ONE_LEN + TUD_CDC_DESC_LEN)
+
 /* one serial port, as a Prologix */
 static const uint8_t config_one[] = {
-    TUD_CONFIG_DESCRIPTOR(1, 3, 0, TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_RPI_RESET_DESC_LEN, 0,
-                          MAX_POWER_MA),
-    TUD_CDC_DESCRIPTOR(0, STR_GPIB, EP_GPIB_NOTIF, 8, EP_GPIB_OUT, EP_GPIB_IN, 64),
-    RESET_ITF_DESC(2),
+    TUD_CONFIG_DESCRIPTOR(1, 3, 0, ONE_LEN, 0, MAX_POWER_MA), CDC_GPIB_DESC(0), RESET_ITF_DESC(2),
 };
-
 /* with the console */
 static const uint8_t config_two[] = {
-    TUD_CONFIG_DESCRIPTOR(1, 5, 0, TUD_CONFIG_DESC_LEN + 2 * TUD_CDC_DESC_LEN + TUD_RPI_RESET_DESC_LEN, 0,
-                          MAX_POWER_MA),
-    TUD_CDC_DESCRIPTOR(0, STR_GPIB, EP_GPIB_NOTIF, 8, EP_GPIB_OUT, EP_GPIB_IN, 64),
-    TUD_CDC_DESCRIPTOR(2, STR_CONSOLE, EP_CONSOLE_NOTIF, 8, EP_CONSOLE_OUT, EP_CONSOLE_IN, 64),
-    RESET_ITF_DESC(4),
+    TUD_CONFIG_DESCRIPTOR(1, 5, 0, TWO_LEN, 0, MAX_POWER_MA), CDC_GPIB_DESC(0), CDC_CONSOLE_DESC(2), RESET_ITF_DESC(4),
 };
+/* each with USBTMC after it (++t usbtmc 1) */
+static const uint8_t config_one_tmc[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 4, 0, ONE_LEN + TMC_DESC_LEN, 0, MAX_POWER_MA), CDC_GPIB_DESC(0), RESET_ITF_DESC(2),
+    TMC_ITF_DESC(3),
+};
+static const uint8_t config_two_tmc[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 6, 0, TWO_LEN + TMC_DESC_LEN, 0, MAX_POWER_MA), CDC_GPIB_DESC(0), CDC_CONSOLE_DESC(2),
+    RESET_ITF_DESC(4), TMC_ITF_DESC(5),
+};
+/* and with USBTMC before it (++t usbtmc 2) */
+static const uint8_t config_tmc_one[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 4, 0, ONE_LEN + TMC_DESC_LEN, 0, MAX_POWER_MA), TMC_ITF_DESC(0), CDC_GPIB_DESC(1),
+    RESET_ITF_DESC(3),
+};
+static const uint8_t config_tmc_two[] = {
+    TUD_CONFIG_DESCRIPTOR(1, 6, 0, TWO_LEN + TMC_DESC_LEN, 0, MAX_POWER_MA), TMC_ITF_DESC(0), CDC_GPIB_DESC(1),
+    CDC_CONSOLE_DESC(3), RESET_ITF_DESC(5),
+};
+TU_VERIFY_STATIC(sizeof config_one == ONE_LEN && sizeof config_two == TWO_LEN
+                 && sizeof config_one_tmc == ONE_LEN + TMC_DESC_LEN && sizeof config_two_tmc == TWO_LEN + TMC_DESC_LEN
+                 && sizeof config_tmc_one == ONE_LEN + TMC_DESC_LEN && sizeof config_tmc_two == TWO_LEN + TMC_DESC_LEN,
+                 "a configuration's length is not what its header says");
 
 static bool console;
+static int tmc;                         /* 0 none, 1 after the serial ports, 2 before them */
 
-void usb_descriptors_init(bool with_console) { console = with_console; }
+void usb_descriptors_init(bool with_console, int usbtmc)
+{
+    console = with_console;
+    tmc = usbtmc;
+    device.bcdDevice = (uint16_t)(BCD_DEVICE | (with_console ? 1 : 0) | (unsigned)(usbtmc & 3) << 1);
+}
 
 const uint8_t *tud_descriptor_device_cb(void) { return (const uint8_t *)&device; }
 
 const uint8_t *tud_descriptor_configuration_cb(uint8_t index)
 {
     (void)index;
+    if (tmc == 2)
+        return console ? config_tmc_two : config_tmc_one;
+    if (tmc)
+        return console ? config_two_tmc : config_one_tmc;
     return console ? config_two : config_one;
+}
+
+/* The serial port's modem lines, as the host sees them: DSR and DCD (carrier), by CDC's
+ * SERIAL_STATE notification.  The class has no CTS, and what a host shows for CTS is its
+ * driver's own business (COMPATIBILITY.md).  False: not sent, try again. */
+uint8_t usb_cdc_notif_ep(unsigned port) { return port ? EP_CONSOLE_NOTIF : EP_GPIB_NOTIF; }
+
+bool usb_serial_state(bool dsr_dcd)
+{
+    static uint8_t note[10] = {0xa1, 0x20, 0, 0, 0 /* the port's interface */, 0, 2, 0, 0, 0};
+    if (!tud_ready() || usbd_edpt_busy(0, EP_GPIB_NOTIF))
+        return false;
+    note[4] = tmc == 2 ? 1 : 0;
+    note[8] = dsr_dcd ? 0x03 : 0x00;    /* bit 0 bRxCarrier (DCD), bit 1 bTxCarrier (DSR) */
+    return usbd_edpt_xfer(0, EP_GPIB_NOTIF, note, sizeof note);
 }
 
 /* ---- Microsoft OS 2.0: WinUSB for the reset interface ----------------------- */
@@ -136,7 +212,7 @@ bool tud_vendor_control_xfer_cb(uint8_t rhport, uint8_t stage, tusb_control_requ
     if (stage != CONTROL_STAGE_SETUP)
         return true;
     if (request->bRequest == MS_OS_20_VENDOR_CODE && request->wIndex == 7) {
-        ms_os_20[MS_OS_20_FIRST_ITF] = console ? 4 : 2;
+        ms_os_20[MS_OS_20_FIRST_ITF] = (uint8_t)((console ? 4 : 2) + (tmc == 2));   /* the reset interface */
         return tud_control_xfer(rhport, request, (void *)(uintptr_t)ms_os_20, sizeof ms_os_20);
     }
     return false;
@@ -149,6 +225,7 @@ static const char *strings[] = {
     [STR_GPIB] = "GPiBridge GPIB",
     [STR_CONSOLE] = "GPiBridge console",
     [STR_RESET] = "Reset",
+    [STR_TMC] = "GPiBridge USBTMC",
 };
 
 const uint16_t *tud_descriptor_string_cb(uint8_t index, uint16_t langid)

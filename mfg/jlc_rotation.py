@@ -162,6 +162,13 @@ JLC_ROTATION_BY_PART = {
                               "reverse it"),
     "C2297": (0, "read", "green LED, D2: as D1"),
     "C84256": (0, "read", "red LED, D3: cathode mark and pad 1 on the left in both drawings"),
+    # rev B (2026-11-21): PREDICTED from JLCPCB's drawings, not yet seen in a preview
+    "C130719": (0, "predicted", "red 0402 LED (rev B): cathode mark and pad 1 on the left in both drawings"),
+    "C130723": (0, "predicted", "green 0402 LED (rev B): as the red"),
+    "C130721": (0, "predicted", "yellow 0402 LED (rev B), by the cathode mark: on the left in both drawings.  "
+                                "JLCPCB numbers its cathode pad 2, so a fit by pad number says 180, which would "
+                                "reverse it (rev A's yellow LED, C2296, was the same)"),
+    "C2689964": (0, "predicted", "vertical USB-C (rev B): all 16 contacts and 4 shell slots line up by number"),
 }
 
 # BOTTOM-SIDE PLACEMENTS ARE MIRRORED: rot -> 180 - rot, and it is CONFIRMED.
@@ -207,11 +214,17 @@ ROTATION_NA = ("R_0402_1005Metric", "R_0201_0603Metric", "C_0402_1005Metric",
                # (two pads, the same either way round)
                "R_0402_RPi", "C_0402_RPi", "C_0402_RPi_wide", "SW_SPST_TS-1088-xR020")
 
+def base(footprint):
+    """Rev B's "_Tight" footprints are KiCad's with only the courtyard redrawn: the
+    pads, and so every reading made on the original, are the same."""
+    return footprint[:-len("_Tight")] if footprint.endswith("_Tight") else footprint
+
+
 def correction(footprint, code=None):
     """(degrees, confidence, why) for one part: per part first, then per footprint."""
     if code in JLC_ROTATION_BY_PART:
         return JLC_ROTATION_BY_PART[code]
-    return JLC_ROTATION.get(footprint, (0, "none", ""))
+    return JLC_ROTATION.get(base(footprint), (0, "none", ""))
 
 
 def cpl_rotation(native_deg, side, footprint, code=None):
@@ -231,7 +244,12 @@ def checked(footprint, code=None):
     """Has anybody looked at this part in a placement preview?"""
     if code in JLC_ROTATION_BY_PART:
         return JLC_ROTATION_BY_PART[code][1] != "predicted"
-    return footprint in JLC_ROTATION or footprint in ROTATION_NA
+    return base(footprint) in JLC_ROTATION or base(footprint) in ROTATION_NA
+
+
+def symmetric(footprint):
+    """Two pads, or symmetric: no rotation to get wrong."""
+    return base(footprint) in ROTATION_NA
 
 
 # The ten bottom-side readings BOTTOM_FLIP was derived from, kept so the rule

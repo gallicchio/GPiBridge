@@ -1,0 +1,7532 @@
+(export
+	(version "E")
+	(design
+		(source "../../GPiBridgeLite_revB.kicad_sch")
+		(date "2026-11-21T12:20:47")
+		(tool "Eeschema 10.0.7")
+		(textvar
+			(name "DATE") "2026-11-21")
+		(textvar
+			(name "REV") "B")
+		(sheet
+			(number "1")
+			(name "/")
+			(tstamps "/")
+			(title_block
+				(title "GPiBridge Lite: USB-C to IEEE-488 (GPIB) adapter")
+				(company "Jason Gallicchio and Claude  --  https://github.com/gallicchio/GPiBridge")
+				(rev "B")
+				(date "2026-11-21")
+				(source "GPiBridgeLite_revB.kicad_sch")
+				(comment
+					(number "1")
+					(value "Made by gen/schematic.py from gen/pins.py and gen/parts.py: edit those, not this file")
+				)
+				(comment
+					(number "2")
+					(value "Hardware CERN-OHL-P-2.0, software MIT")
+				)
+				(comment
+					(number "3")
+					(value "RP2354A on the bus through 100 R: a Prologix-compatible '++' controller over USB")
+				)
+				(comment
+					(number "4")
+					(value "")
+				)
+				(comment
+					(number "5")
+					(value "")
+				)
+				(comment
+					(number "6")
+					(value "")
+				)
+				(comment
+					(number "7")
+					(value "")
+				)
+				(comment
+					(number "8")
+					(value "")
+				)
+				(comment
+					(number "9")
+					(value "")
+				)
+			)
+		)
+	)
+	(components
+		(comp
+			(ref "C1")
+			(value "10u")
+			(footprint "GPiBridgeB:C_0603_1608Metric_Tight")
+			(fields
+				(field
+					(name "LCSC") "C19702")
+				(field
+					(name "MPN") "CL10A106KP8NNNC")
+				(field
+					(name "Footprint") "GPiBridgeB:C_0603_1608Metric_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C19702")
+			)
+			(property
+				(name "MPN")
+				(value "CL10A106KP8NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "226ad09e-eb69-e745-84f4-b24a119d957e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C2")
+			(value "1u")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C52923")
+				(field
+					(name "MPN") "CL05A105KA5NQNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C52923")
+			)
+			(property
+				(name "MPN")
+				(value "CL05A105KA5NQNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "43202788-c0b3-169e-ce5d-1b9e936daf4c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C3")
+			(value "1u")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C52923")
+				(field
+					(name "MPN") "CL05A105KA5NQNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C52923")
+			)
+			(property
+				(name "MPN")
+				(value "CL05A105KA5NQNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "9bd1ec4c-9923-6b34-7954-e6b6fffeae21")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C4")
+			(value "15p")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1548")
+				(field
+					(name "MPN") "0402CG150J500NT")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1548")
+			)
+			(property
+				(name "MPN")
+				(value "0402CG150J500NT")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "7b40a399-c319-718b-2ca6-e01779de070d")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C5")
+			(value "15p")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1548")
+				(field
+					(name "MPN") "0402CG150J500NT")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1548")
+			)
+			(property
+				(name "MPN")
+				(value "0402CG150J500NT")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "7051cfc2-f10f-f978-0a0e-966af8073289")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C6")
+			(value "4.7u")
+			(footprint "GPiBridge:C_0402_RPi_wide")
+			(fields
+				(field
+					(name "LCSC") "C23733")
+				(field
+					(name "MPN") "CL05A475MP5NRNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi_wide")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23733")
+			)
+			(property
+				(name "MPN")
+				(value "CL05A475MP5NRNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "19c9ebfa-0dda-8fb6-bb2c-cfe7e256325a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C7")
+			(value "4.7u")
+			(footprint "GPiBridge:C_0402_RPi_wide")
+			(fields
+				(field
+					(name "LCSC") "C23733")
+				(field
+					(name "MPN") "CL05A475MP5NRNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi_wide")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23733")
+			)
+			(property
+				(name "MPN")
+				(value "CL05A475MP5NRNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "8b39c9ae-3595-ba67-ed4b-46ae2f65bfb7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C9")
+			(value "4.7u")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C23733")
+				(field
+					(name "MPN") "CL05A475MP5NRNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C23733")
+			)
+			(property
+				(name "MPN")
+				(value "CL05A475MP5NRNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5440ef1e-19f7-1035-db99-6189ae5bff47")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C10")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a8386705-e30b-cfd4-aa67-fef392f50c46")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C11")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "10a71793-7643-07bd-5a44-8da37eb72ac9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C12")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "6e182901-5244-3343-3053-948353c0c766")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C13")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f2d1bb5b-298e-0fa2-f8e3-abe88db90064")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C14")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "e1d6d96c-1d2e-85b8-cb8a-ccaf8c02a65f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C15")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "99d532cc-dc16-7c87-8a8d-409869651ae5")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C16")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "99de1d8e-fea0-d6fb-fa68-f4aae83ef9f4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C17")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "fda2c77b-19b9-8c4e-5056-688accdb89e2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C18")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "53d0763c-45fc-b79b-c900-2f399e978355")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C19")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "5f1806d2-a144-d29f-3e4f-8db2595a42d4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C20")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "19c42be1-62f2-ec80-8162-81fd116e5760")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C21")
+			(value "100n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C1525")
+				(field
+					(name "MPN") "CL05B104KO5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C1525")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B104KO5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "70f806db-54c4-959c-70c1-0decd3d708f9")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "C26")
+			(value "10n")
+			(footprint "GPiBridge:C_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C15195")
+				(field
+					(name "MPN") "CL05B103KB5NNNC")
+				(field
+					(name "Footprint") "GPiBridge:C_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "C")
+				(description "Unpolarized capacitor")
+			)
+			(property
+				(name "LCSC")
+				(value "C15195")
+			)
+			(property
+				(name "MPN")
+				(value "CL05B103KB5NNNC")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "cap capacitor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "C_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "6fac43ec-1391-d571-3624-3ad5d677cd9b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D1")
+			(value "USB yellow")
+			(footprint "GPiBridgeB:LED_0402_1005Metric_Tight")
+			(fields
+				(field
+					(name "LCSC") "C130721")
+				(field
+					(name "MPN") "NCD0402Y1")
+				(field
+					(name "Footprint") "GPiBridgeB:LED_0402_1005Metric_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C130721")
+			)
+			(property
+				(name "MPN")
+				(value "NCD0402Y1")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "6db34539-4de9-fe2e-4604-903189ccab20")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D2")
+			(value "BUS green")
+			(footprint "GPiBridgeB:LED_0402_1005Metric_Tight")
+			(fields
+				(field
+					(name "LCSC") "C130723")
+				(field
+					(name "MPN") "NCD0402G1")
+				(field
+					(name "Footprint") "GPiBridgeB:LED_0402_1005Metric_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C130723")
+			)
+			(property
+				(name "MPN")
+				(value "NCD0402G1")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "0dbbcf7e-a7c4-f6bf-b102-aba2413402c4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "D3")
+			(value "ERR red")
+			(footprint "GPiBridgeB:LED_0402_1005Metric_Tight")
+			(fields
+				(field
+					(name "LCSC") "C130719")
+				(field
+					(name "MPN") "NCD0402R1")
+				(field
+					(name "Footprint") "GPiBridgeB:LED_0402_1005Metric_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "LED")
+				(description "Light emitting diode")
+			)
+			(property
+				(name "LCSC")
+				(value "C130719")
+			)
+			(property
+				(name "MPN")
+				(value "NCD0402R1")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "LED diode")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "LED* LED_SMD:* LED_THT:*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "22d0df79-3050-a628-401c-c9d4dbf30e99")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J1")
+			(value "USB-C")
+			(footprint "GPiBridgeB:USB_C_Receptacle_HRO_TYPE-C-31-D-06_Vertical")
+			(fields
+				(field
+					(name "LCSC") "C2689964")
+				(field
+					(name "MPN") "TYPE-C-31-D-06")
+				(field
+					(name "Footprint") "GPiBridgeB:USB_C_Receptacle_HRO_TYPE-C-31-D-06_Vertical")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "USB_C_Receptacle_USB2.0_16P")
+				(description "USB 2.0-only 16P Type-C Receptacle connector")
+			)
+			(property
+				(name "LCSC")
+				(value "C2689964")
+			)
+			(property
+				(name "MPN")
+				(value "TYPE-C-31-D-06")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "usb universal serial bus type-C USB2.0")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "USB*C*Receptacle*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b793469a-029d-5897-b6db-ededaae321ed")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "SH")
+						)
+						(pin
+							(num "B1")
+						)
+						(pin
+							(num "B12")
+						)
+						(pin
+							(num "A1")
+						)
+						(pin
+							(num "A12")
+						)
+						(pin
+							(num "A9")
+						)
+						(pin
+							(num "B4")
+						)
+						(pin
+							(num "B9")
+						)
+						(pin
+							(num "A4")
+						)
+						(pin
+							(num "A5")
+						)
+						(pin
+							(num "B5")
+						)
+						(pin
+							(num "A7")
+						)
+						(pin
+							(num "B7")
+						)
+						(pin
+							(num "A6")
+						)
+						(pin
+							(num "B6")
+						)
+						(pin
+							(num "A8")
+						)
+						(pin
+							(num "B8")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J2")
+			(value "IEEE-488")
+			(footprint "GPiBridge:IEEE488_Plug_24P_P2.16mm_DIP_Solder")
+			(fields
+				(field
+					(name "MPN") "NorComp 111-024-113L001, or any 24-pin IEEE-488 male, DIP solder, 2.16 mm pitch")
+				(field
+					(name "Footprint") "GPiBridge:IEEE488_Plug_24P_P2.16mm_DIP_Solder")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "IEEE488_Plug")
+				(description "IEEE-488 (GPIB) 24-contact male plug; pins are IEEE contact numbers")
+			)
+			(property
+				(name "MPN")
+				(value "NorComp 111-024-113L001, or any 24-pin IEEE-488 male, DIP solder, 2.16 mm pitch")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a678ba34-83ff-de17-9756-92d138b672c4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "14")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "16")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "18")
+						)
+						(pin
+							(num "19")
+						)
+						(pin
+							(num "20")
+						)
+						(pin
+							(num "21")
+						)
+						(pin
+							(num "22")
+						)
+						(pin
+							(num "23")
+						)
+						(pin
+							(num "24")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "17")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J3")
+			(value "SWD")
+			(footprint "GPiBridgeB:JST_SH_BM03B-SRSS-TB_1x03-1MP_P1.00mm_Vertical_Tight")
+			(fields
+				(field
+					(name "LCSC") "C160389")
+				(field
+					(name "MPN") "BM03B-SRSS-TB(LF)(SN)")
+				(field
+					(name "Footprint") "GPiBridgeB:JST_SH_BM03B-SRSS-TB_1x03-1MP_P1.00mm_Vertical_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "Conn_SWD")
+				(description "Raspberry Pi 3-pin debug connector, serial wire debug: 1 SC, 2 GND, 3 SD")
+			)
+			(property
+				(name "LCSC")
+				(value "C160389")
+			)
+			(property
+				(name "MPN")
+				(value "BM03B-SRSS-TB(LF)(SN)")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "06c85cd0-75bb-5dfe-08a8-b28204e5c81a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "MP")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "J4")
+			(value "UART")
+			(footprint "GPiBridgeB:JST_SH_BM03B-SRSS-TB_1x03-1MP_P1.00mm_Vertical_Tight")
+			(fields
+				(field
+					(name "LCSC") "C160389")
+				(field
+					(name "MPN") "BM03B-SRSS-TB(LF)(SN)")
+				(field
+					(name "Footprint") "GPiBridgeB:JST_SH_BM03B-SRSS-TB_1x03-1MP_P1.00mm_Vertical_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "Conn_UART")
+				(description "Raspberry Pi 3-pin debug connector, UART: 1 RX (into this board), 2 GND, 3 TX")
+			)
+			(property
+				(name "LCSC")
+				(value "C160389")
+			)
+			(property
+				(name "MPN")
+				(value "BM03B-SRSS-TB(LF)(SN)")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "671afa9e-951f-76ab-c535-9389cf029109")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "MP")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "L1")
+			(value "3.3uH")
+			(footprint "GPiBridge:L_Abracon_AOTA-B201610_RPi")
+			(fields
+				(field
+					(name "LCSC") "C42411119")
+				(field
+					(name "MPN") "AOTA-B201610S3R3-101-T")
+				(field
+					(name "Footprint") "GPiBridge:L_Abracon_AOTA-B201610_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "L")
+				(description "Inductor")
+			)
+			(property
+				(name "LCSC")
+				(value "C42411119")
+			)
+			(property
+				(name "MPN")
+				(value "AOTA-B201610S3R3-101-T")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "inductor choke coil reactor magnetic")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Choke_* *Coil* Inductor_* L_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1b7e9a79-f638-4e15-1272-31785a69e771")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R1")
+			(value "27")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25100")
+				(field
+					(name "MPN") "0402WGF270JTCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25100")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF270JTCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "4d4cff9a-a07a-4c85-b00e-d0d61d94a4ce")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R2")
+			(value "27")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25100")
+				(field
+					(name "MPN") "0402WGF270JTCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25100")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF270JTCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b39f127c-f16b-52d7-d73d-13f6063b5cbd")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R3")
+			(value "33")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25105")
+				(field
+					(name "MPN") "0402WGF330JTCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25105")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF330JTCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "7f0ce6e5-fd82-fe5c-d771-6e4aa4801c7a")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R4")
+			(value "5.1k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25905")
+				(field
+					(name "MPN") "0402WGF5101TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25905")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF5101TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f7a85d9d-f402-22f0-5d85-1d7f869a9b09")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R5")
+			(value "5.1k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25905")
+				(field
+					(name "MPN") "0402WGF5101TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25905")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF5101TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "bcdd7c9d-f3c1-3fb0-38b2-117600958554")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R6")
+			(value "1k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C11702")
+				(field
+					(name "MPN") "0402WGF1001TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C11702")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1001TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "19fe52ec-b8e4-3d6c-4429-ec5108f736de")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R7")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "50735415-038b-9a33-e1fb-1d12a244f3eb")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R8")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "90669051-556e-12ee-c6df-d5b2a6b9a5a4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R10")
+			(value "1k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C11702")
+				(field
+					(name "MPN") "0402WGF1001TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C11702")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1001TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "556fb166-d9ac-0d7c-23d4-e6d9f34c2bac")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R11")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "1c81c911-73f2-4d62-86a8-fb19b4356014")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R12")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "34c3e6e4-dc02-9905-2b3b-a55db76d52dc")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R13")
+			(value "330")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25104")
+				(field
+					(name "MPN") "0402WGF3300TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25104")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF3300TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a034ff2e-036e-ab51-e92a-5a93b2a5763f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R14")
+			(value "330")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25104")
+				(field
+					(name "MPN") "0402WGF3300TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25104")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF3300TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f74e106c-bacf-b2a3-d97a-0a771e3cf0d2")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R18")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ff9fe876-d0a1-d377-9f7c-afe6321d33ba")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R21")
+			(value "1k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C11702")
+				(field
+					(name "MPN") "0402WGF1001TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C11702")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1001TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "cca46e01-3cd2-becf-ec5c-099068ea037f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R22")
+			(value "100k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25741")
+				(field
+					(name "MPN") "0402WGF1003TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25741")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1003TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "4cdbc944-f097-58ed-4fec-7eeb24d04c5f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R23")
+			(value "100k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25741")
+				(field
+					(name "MPN") "0402WGF1003TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25741")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1003TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "4e68f09b-097e-6b1e-c34d-18ef46cfc7e7")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R26")
+			(value "10k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25744")
+				(field
+					(name "MPN") "0402WGF1002TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25744")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1002TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "089cade5-1920-b6fa-4602-46b9b9da3256")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R27")
+			(value "4.7k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25900")
+				(field
+					(name "MPN") "0402WGF4701TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25900")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF4701TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "2c6dfa2c-7a3b-f971-2e41-34f6c44b1d58")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R28")
+			(value "10k")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25744")
+				(field
+					(name "MPN") "0402WGF1002TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25744")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1002TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "977c4b70-855c-b85f-fd98-4fbfe865e2ab")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R30")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "83162220-5276-8362-d050-c2119347d492")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R31")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "bda0f7be-d436-bc64-857f-211e1fa01b08")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R32")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "add5913f-baca-ca19-2d29-dac5d11add8c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R33")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b103807a-d311-3b21-61dd-cab637d7dc07")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R34")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "ddbb630c-eac5-aac7-168e-576fe4b8521f")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R35")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "3db374af-12ea-3257-ccd9-66599cf036fe")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R36")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f4b5e1dc-0ee7-9a61-fee0-ad07d3956fe8")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R37")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "848d6710-fe6f-5f4c-db8a-682fd42e6a2c")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R38")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "34cc5fbd-0606-a1d1-7bda-7b38f2039ca0")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R39")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f081705f-dce4-d1c0-fc56-b41e60574813")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R40")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "b02cca73-d8fa-9654-eea4-975f0d205f33")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R41")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "c1eb8348-9175-1a4a-c84d-a53eb6cc6d30")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R42")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "f72f556d-3553-8ac7-73b4-d06c8b1f918e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R43")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "395f3ea2-5abb-6b21-0cd9-295b1bb1da3b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R44")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "7a34d007-1bfa-e3cf-e6eb-5a939019b85e")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "R45")
+			(value "100")
+			(footprint "GPiBridge:R_0402_RPi")
+			(fields
+				(field
+					(name "LCSC") "C25076")
+				(field
+					(name "MPN") "0402WGF1000TCE")
+				(field
+					(name "Footprint") "GPiBridge:R_0402_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "R")
+				(description "Resistor")
+			)
+			(property
+				(name "LCSC")
+				(value "C25076")
+			)
+			(property
+				(name "MPN")
+				(value "0402WGF1000TCE")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "R res resistor")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "R_*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "93f207dc-5288-023b-4174-5cfb709eb848")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "SW1")
+			(value "BOOT")
+			(footprint "GPiBridgeB:Boot_Pads_0.8mm")
+			(fields
+				(field
+					(name "Footprint") "GPiBridgeB:Boot_Pads_0.8mm")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "SW_Push")
+				(description "Push button switch, generic, two pins")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "switch normally-open pushbutton push-button")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "d2b0700e-601a-a113-d932-e5d52ad5b2a4")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U1")
+			(value "RP2354A")
+			(footprint "GPiBridge:RP2350A_QFN-60_7x7mm_P0.4mm_RPi")
+			(fields
+				(field
+					(name "LCSC") "C41378174")
+				(field
+					(name "MPN") "RP2354A")
+				(field
+					(name "Footprint") "GPiBridge:RP2350A_QFN-60_7x7mm_P0.4mm_RPi")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "RP2354A")
+				(description "Raspberry Pi RP2354A: RP2350 with 2 MB flash in the package, QFN-60")
+			)
+			(property
+				(name "LCSC")
+				(value "C41378174")
+			)
+			(property
+				(name "MPN")
+				(value "RP2354A")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "6decddac-3333-0c0e-6c85-2032586a448b")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "51")
+						)
+						(pin
+							(num "52")
+						)
+						(pin
+							(num "21")
+						)
+						(pin
+							(num "22")
+						)
+						(pin
+							(num "24")
+						)
+						(pin
+							(num "25")
+						)
+						(pin
+							(num "26")
+						)
+						(pin
+							(num "60")
+						)
+						(pin
+							(num "56")
+						)
+						(pin
+							(num "57")
+						)
+						(pin
+							(num "59")
+						)
+						(pin
+							(num "58")
+						)
+						(pin
+							(num "55")
+						)
+						(pin
+							(num "28")
+						)
+						(pin
+							(num "27")
+						)
+						(pin
+							(num "34")
+						)
+						(pin
+							(num "35")
+						)
+						(pin
+							(num "29")
+						)
+						(pin
+							(num "40")
+						)
+						(pin
+							(num "41")
+						)
+						(pin
+							(num "42")
+						)
+						(pin
+							(num "43")
+						)
+						(pin
+							(num "46")
+						)
+						(pin
+							(num "49")
+						)
+						(pin
+							(num "48")
+						)
+						(pin
+							(num "50")
+						)
+						(pin
+							(num "6")
+						)
+						(pin
+							(num "23")
+						)
+						(pin
+							(num "39")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "47")
+						)
+						(pin
+							(num "61")
+						)
+						(pin
+							(num "11")
+						)
+						(pin
+							(num "20")
+						)
+						(pin
+							(num "30")
+						)
+						(pin
+							(num "38")
+						)
+						(pin
+							(num "45")
+						)
+						(pin
+							(num "54")
+						)
+						(pin
+							(num "53")
+						)
+						(pin
+							(num "44")
+						)
+						(pin
+							(num "33")
+						)
+						(pin
+							(num "7")
+						)
+						(pin
+							(num "8")
+						)
+						(pin
+							(num "9")
+						)
+						(pin
+							(num "10")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "5")
+						)
+						(pin
+							(num "32")
+						)
+						(pin
+							(num "36")
+						)
+						(pin
+							(num "31")
+						)
+						(pin
+							(num "14")
+						)
+						(pin
+							(num "15")
+						)
+						(pin
+							(num "19")
+						)
+						(pin
+							(num "12")
+						)
+						(pin
+							(num "13")
+						)
+						(pin
+							(num "18")
+						)
+						(pin
+							(num "16")
+						)
+						(pin
+							(num "17")
+						)
+						(pin
+							(num "37")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "U4")
+			(value "XC6206 3.3V")
+			(footprint "GPiBridgeB:SOT-23-3_Tight")
+			(fields
+				(field
+					(name "LCSC") "C5446")
+				(field
+					(name "MPN") "XC6206P332MR-G")
+				(field
+					(name "Footprint") "GPiBridgeB:SOT-23-3_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "XC6206P332MR")
+				(description "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+			)
+			(property
+				(name "LCSC")
+				(value "C5446")
+			)
+			(property
+				(name "MPN")
+				(value "XC6206P332MR-G")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "Torex LDO Voltage Regulator Fixed Positive")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "SOT?23?3*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "a2b30b2c-d187-4115-b35e-71d208362f06")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "3")
+						)
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+					)
+				)
+			)
+		)
+		(comp
+			(ref "Y1")
+			(value "12MHz")
+			(footprint "GPiBridgeB:Crystal_SMD_3225-4Pin_3.2x2.5mm_Tight")
+			(fields
+				(field
+					(name "LCSC") "C20625731")
+				(field
+					(name "MPN") "ABM8-272-T3")
+				(field
+					(name "Footprint") "GPiBridgeB:Crystal_SMD_3225-4Pin_3.2x2.5mm_Tight")
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description")
+				)
+			)
+			(libsource
+				(lib "GPiBridge")
+				(part "Crystal_GND24")
+				(description "Four pin crystal, GND on pins 2 and 4")
+			)
+			(property
+				(name "LCSC")
+				(value "C20625731")
+			)
+			(property
+				(name "MPN")
+				(value "ABM8-272-T3")
+			)
+			(property
+				(name "Sheetname")
+				(value "GPiBridgeLite_revB")
+			)
+			(property
+				(name "Sheetfile")
+				(value "GPiBridgeLite_revB.kicad_sch")
+			)
+			(property
+				(name "ki_keywords")
+				(value "quartz ceramic resonator oscillator")
+			)
+			(property
+				(name "ki_fp_filters")
+				(value "Crystal*")
+			)
+			(sheetpath
+				(names "/")
+				(tstamps "/")
+			)
+			(tstamps "4a3f4716-7726-f53f-fbb4-ea678f027852")
+			(units
+				(unit
+					(name "A")
+					(pins
+						(pin
+							(num "1")
+						)
+						(pin
+							(num "2")
+						)
+						(pin
+							(num "4")
+						)
+						(pin
+							(num "3")
+						)
+					)
+				)
+			)
+		)
+	)
+	(groups)
+	(variants)
+	(libparts
+		(libpart
+			(lib "GPiBridge")
+			(part "C")
+			(description "Unpolarized capacitor")
+			(footprints
+				(fp "C_*")
+			)
+			(fields
+				(field
+					(name "Reference") "C")
+				(field
+					(name "Value") "C")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Unpolarized capacitor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "Conn_SWD")
+			(description "Raspberry Pi 3-pin debug connector, serial wire debug: 1 SC, 2 GND, 3 SD")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "SWD")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Raspberry Pi 3-pin debug connector, serial wire debug: 1 SC, 2 GND, 3 SD")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "SWCLK")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "SWDIO")
+					(type "passive")
+				)
+				(pin
+					(num "MP")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "Conn_UART")
+			(description "Raspberry Pi 3-pin debug connector, UART: 1 RX (into this board), 2 GND, 3 TX")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "UART")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Raspberry Pi 3-pin debug connector, UART: 1 RX (into this board), 2 GND, 3 TX")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "RX")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "TX")
+					(type "passive")
+				)
+				(pin
+					(num "MP")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "Crystal_GND24")
+			(description "Four pin crystal, GND on pins 2 and 4")
+			(footprints
+				(fp "Crystal*")
+			)
+			(fields
+				(field
+					(name "Reference") "Y")
+				(field
+					(name "Value") "Crystal_GND24")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Four pin crystal, GND on pins 2 and 4")
+				(field
+					(name "KLC_S3.3") "The rectangle is not a symbol body but a graphical element")
+				(field
+					(name "KLC_S4.1") "Some pins are on 50mil grid to make the symbol small")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "G")
+					(type "passive")
+				)
+				(pin
+					(num "3")
+					(name "3")
+					(type "passive")
+				)
+				(pin
+					(num "4")
+					(name "G")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "IEEE488_Plug")
+			(description "IEEE-488 (GPIB) 24-contact male plug; pins are IEEE contact numbers")
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "IEEE-488")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "IEEE-488 (GPIB) 24-contact male plug; pins are IEEE contact numbers")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "DIO1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "2")
+					(name "DIO2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "3")
+					(name "DIO3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "4")
+					(name "DIO4")
+					(type "bidirectional")
+				)
+				(pin
+					(num "5")
+					(name "EOI")
+					(type "bidirectional")
+				)
+				(pin
+					(num "6")
+					(name "DAV")
+					(type "bidirectional")
+				)
+				(pin
+					(num "7")
+					(name "NRFD")
+					(type "bidirectional")
+				)
+				(pin
+					(num "8")
+					(name "NDAC")
+					(type "bidirectional")
+				)
+				(pin
+					(num "9")
+					(name "IFC")
+					(type "bidirectional")
+				)
+				(pin
+					(num "10")
+					(name "SRQ")
+					(type "bidirectional")
+				)
+				(pin
+					(num "11")
+					(name "ATN")
+					(type "bidirectional")
+				)
+				(pin
+					(num "12")
+					(name "SHIELD")
+					(type "passive")
+				)
+				(pin
+					(num "13")
+					(name "DIO5")
+					(type "bidirectional")
+				)
+				(pin
+					(num "14")
+					(name "DIO6")
+					(type "bidirectional")
+				)
+				(pin
+					(num "15")
+					(name "DIO7")
+					(type "bidirectional")
+				)
+				(pin
+					(num "16")
+					(name "DIO8")
+					(type "bidirectional")
+				)
+				(pin
+					(num "17")
+					(name "REN")
+					(type "bidirectional")
+				)
+				(pin
+					(num "18")
+					(name "GND(DAV)")
+					(type "passive")
+				)
+				(pin
+					(num "19")
+					(name "GND(NRFD)")
+					(type "passive")
+				)
+				(pin
+					(num "20")
+					(name "GND(NDAC)")
+					(type "passive")
+				)
+				(pin
+					(num "21")
+					(name "GND(IFC)")
+					(type "passive")
+				)
+				(pin
+					(num "22")
+					(name "GND(SRQ)")
+					(type "passive")
+				)
+				(pin
+					(num "23")
+					(name "GND(ATN)")
+					(type "passive")
+				)
+				(pin
+					(num "24")
+					(name "LOGIC_GND")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "L")
+			(description "Inductor")
+			(footprints
+				(fp "Choke_*")
+				(fp "*Coil*")
+				(fp "Inductor_*")
+				(fp "L_*")
+			)
+			(fields
+				(field
+					(name "Reference") "L")
+				(field
+					(name "Value") "L")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Inductor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "LED")
+			(description "Light emitting diode")
+			(footprints
+				(fp "LED*")
+				(fp "LED_SMD:*")
+				(fp "LED_THT:*")
+			)
+			(fields
+				(field
+					(name "Reference") "D")
+				(field
+					(name "Value") "LED")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Light emitting diode")
+				(field
+					(name "Sim.Pins") "1=K 2=A")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "K")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "A")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "R")
+			(description "Resistor")
+			(footprints
+				(fp "R_*")
+			)
+			(fields
+				(field
+					(name "Reference") "R")
+				(field
+					(name "Value") "R")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Resistor")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "RP2354A")
+			(description "Raspberry Pi RP2354A: RP2350 with 2 MB flash in the package, QFN-60")
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "RP2354A")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Raspberry Pi RP2354A: RP2350 with 2 MB flash in the package, QFN-60")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "GPIO0")
+					(type "bidirectional")
+				)
+				(pin
+					(num "3")
+					(name "GPIO1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "4")
+					(name "GPIO2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "5")
+					(name "GPIO3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "6")
+					(name "DVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "7")
+					(name "GPIO4")
+					(type "bidirectional")
+				)
+				(pin
+					(num "8")
+					(name "GPIO5")
+					(type "bidirectional")
+				)
+				(pin
+					(num "9")
+					(name "GPIO6")
+					(type "bidirectional")
+				)
+				(pin
+					(num "10")
+					(name "GPIO7")
+					(type "bidirectional")
+				)
+				(pin
+					(num "11")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "12")
+					(name "GPIO8")
+					(type "bidirectional")
+				)
+				(pin
+					(num "13")
+					(name "GPIO9")
+					(type "bidirectional")
+				)
+				(pin
+					(num "14")
+					(name "GPIO10")
+					(type "bidirectional")
+				)
+				(pin
+					(num "15")
+					(name "GPIO11")
+					(type "bidirectional")
+				)
+				(pin
+					(num "16")
+					(name "GPIO12")
+					(type "bidirectional")
+				)
+				(pin
+					(num "17")
+					(name "GPIO13")
+					(type "bidirectional")
+				)
+				(pin
+					(num "18")
+					(name "GPIO14")
+					(type "bidirectional")
+				)
+				(pin
+					(num "19")
+					(name "GPIO15")
+					(type "bidirectional")
+				)
+				(pin
+					(num "20")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "21")
+					(name "XIN")
+					(type "input")
+				)
+				(pin
+					(num "22")
+					(name "XOUT")
+					(type "output")
+				)
+				(pin
+					(num "23")
+					(name "DVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "24")
+					(name "SWCLK")
+					(type "input")
+				)
+				(pin
+					(num "25")
+					(name "SWDIO")
+					(type "bidirectional")
+				)
+				(pin
+					(num "26")
+					(name "RUN")
+					(type "input")
+				)
+				(pin
+					(num "27")
+					(name "GPIO16")
+					(type "bidirectional")
+				)
+				(pin
+					(num "28")
+					(name "GPIO17")
+					(type "bidirectional")
+				)
+				(pin
+					(num "29")
+					(name "GPIO18")
+					(type "bidirectional")
+				)
+				(pin
+					(num "30")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "31")
+					(name "GPIO19")
+					(type "bidirectional")
+				)
+				(pin
+					(num "32")
+					(name "GPIO20")
+					(type "bidirectional")
+				)
+				(pin
+					(num "33")
+					(name "GPIO21")
+					(type "bidirectional")
+				)
+				(pin
+					(num "34")
+					(name "GPIO22")
+					(type "bidirectional")
+				)
+				(pin
+					(num "35")
+					(name "GPIO23")
+					(type "bidirectional")
+				)
+				(pin
+					(num "36")
+					(name "GPIO24")
+					(type "bidirectional")
+				)
+				(pin
+					(num "37")
+					(name "GPIO25")
+					(type "bidirectional")
+				)
+				(pin
+					(num "38")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "39")
+					(name "DVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "40")
+					(name "GPIO26/ADC0")
+					(type "bidirectional")
+				)
+				(pin
+					(num "41")
+					(name "GPIO27/ADC1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "42")
+					(name "GPIO28/ADC2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "43")
+					(name "GPIO29/ADC3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "44")
+					(name "ADC_AVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "45")
+					(name "IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "46")
+					(name "VREG_AVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "47")
+					(name "VREG_PGND")
+					(type "power_in")
+				)
+				(pin
+					(num "48")
+					(name "VREG_LX")
+					(type "power_out")
+				)
+				(pin
+					(num "49")
+					(name "VREG_VIN")
+					(type "power_in")
+				)
+				(pin
+					(num "50")
+					(name "VREG_FB")
+					(type "power_in")
+				)
+				(pin
+					(num "51")
+					(name "USB_DM")
+					(type "bidirectional")
+				)
+				(pin
+					(num "52")
+					(name "USB_DP")
+					(type "bidirectional")
+				)
+				(pin
+					(num "53")
+					(name "USB_OTP_VDD")
+					(type "power_in")
+				)
+				(pin
+					(num "54")
+					(name "QSPI_IOVDD")
+					(type "power_in")
+				)
+				(pin
+					(num "55")
+					(name "QSPI_SD3")
+					(type "bidirectional")
+				)
+				(pin
+					(num "56")
+					(name "QSPI_SCLK")
+					(type "bidirectional")
+				)
+				(pin
+					(num "57")
+					(name "QSPI_SD0")
+					(type "bidirectional")
+				)
+				(pin
+					(num "58")
+					(name "QSPI_SD2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "59")
+					(name "QSPI_SD1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "60")
+					(name "~{QSPI_SS}")
+					(type "bidirectional")
+				)
+				(pin
+					(num "61")
+					(name "GND")
+					(type "power_in")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "SW_Push")
+			(description "Push button switch, generic, two pins")
+			(fields
+				(field
+					(name "Reference") "SW")
+				(field
+					(name "Value") "SW_Push")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet")
+				)
+				(field
+					(name "Description") "Push button switch, generic, two pins")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "1")
+					(type "passive")
+				)
+				(pin
+					(num "2")
+					(name "2")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "USB_C_Receptacle_USB2.0_16P")
+			(description "USB 2.0-only 16P Type-C Receptacle connector")
+			(docs "https://www.usb.org/sites/default/files/documents/usb_type-c.zip")
+			(footprints
+				(fp "USB*C*Receptacle*")
+			)
+			(fields
+				(field
+					(name "Reference") "J")
+				(field
+					(name "Value") "USB_C_Receptacle_USB2.0_16P")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet") "https://www.usb.org/sites/default/files/documents/usb_type-c.zip")
+				(field
+					(name "Description") "USB 2.0-only 16P Type-C Receptacle connector")
+			)
+			(pins
+				(pin
+					(num "A1")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "A4")
+					(name "VBUS")
+					(type "passive")
+				)
+				(pin
+					(num "A5")
+					(name "CC1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "A6")
+					(name "D+")
+					(type "bidirectional")
+				)
+				(pin
+					(num "A7")
+					(name "D-")
+					(type "bidirectional")
+				)
+				(pin
+					(num "A8")
+					(name "SBU1")
+					(type "bidirectional")
+				)
+				(pin
+					(num "A9")
+					(name "VBUS")
+					(type "passive")
+				)
+				(pin
+					(num "A12")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "B1")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "B4")
+					(name "VBUS")
+					(type "passive")
+				)
+				(pin
+					(num "B5")
+					(name "CC2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "B6")
+					(name "D+")
+					(type "bidirectional")
+				)
+				(pin
+					(num "B7")
+					(name "D-")
+					(type "bidirectional")
+				)
+				(pin
+					(num "B8")
+					(name "SBU2")
+					(type "bidirectional")
+				)
+				(pin
+					(num "B9")
+					(name "VBUS")
+					(type "passive")
+				)
+				(pin
+					(num "B12")
+					(name "GND")
+					(type "passive")
+				)
+				(pin
+					(num "SH")
+					(name "SHIELD")
+					(type "passive")
+				)
+			)
+		)
+		(libpart
+			(lib "GPiBridge")
+			(part "XC6206P332MR")
+			(description "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+			(docs "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
+			(footprints
+				(fp "SOT?23?3*")
+			)
+			(fields
+				(field
+					(name "Reference") "U")
+				(field
+					(name "Value") "XC6206P332MR")
+				(field
+					(name "Footprint")
+				)
+				(field
+					(name "Datasheet") "https://www.torexsemi.com/file/xc6206/XC6206.pdf")
+				(field
+					(name "Description") "Positive 60-250mA Low Dropout Regulator, Fixed Output, SOT-23")
+			)
+			(pins
+				(pin
+					(num "1")
+					(name "GND")
+					(type "power_in")
+				)
+				(pin
+					(num "2")
+					(name "VO")
+					(type "power_out")
+				)
+				(pin
+					(num "3")
+					(name "VI")
+					(type "power_in")
+				)
+			)
+		)
+	)
+	(libraries
+		(library
+			(logical "GPiBridge")
+			(uri "${KIPRJMOD}/lib/GPiBridge.kicad_sym")
+		)
+	)
+	(nets
+		(net
+			(code "1")
+			(name "+1V1")
+			(class "Power")
+			(node
+				(ref "C10")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C11")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C12")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C7")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "L1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R26")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "23")
+				(pinfunction "DVDD_23")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "39")
+				(pinfunction "DVDD_39")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "50")
+				(pinfunction "VREG_FB_50")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "6")
+				(pinfunction "DVDD_6")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "2")
+			(name "+3V3")
+			(class "Power")
+			(node
+				(ref "C13")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C14")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C15")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C16")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C17")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C18")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C19")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C20")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C21")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C6")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R27")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R3")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "1")
+				(pinfunction "IOVDD_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "11")
+				(pinfunction "IOVDD_11")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "20")
+				(pinfunction "IOVDD_20")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "30")
+				(pinfunction "IOVDD_30")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "38")
+				(pinfunction "IOVDD_38")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "44")
+				(pinfunction "ADC_AVDD_44")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "45")
+				(pinfunction "IOVDD_45")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "49")
+				(pinfunction "VREG_VIN_49")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "53")
+				(pinfunction "USB_OTP_VDD_53")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "54")
+				(pinfunction "QSPI_IOVDD_54")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U4")
+				(pin "2")
+				(pinfunction "VO_2")
+				(pintype "power_out")
+			)
+		)
+		(net
+			(code "3")
+			(name "/ATN")
+			(class "Default")
+			(node
+				(ref "R44")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "18")
+				(pinfunction "GPIO14_18")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "4")
+			(name "/BOARD_ID")
+			(class "Default")
+			(node
+				(ref "R27")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R28")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "43")
+				(pinfunction "GPIO29/ADC3_43")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "5")
+			(name "/BUS_PWR_EN")
+			(class "Default")
+			(node
+				(ref "R18")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "33")
+				(pinfunction "GPIO21_33")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "6")
+			(name "/DAV")
+			(class "Default")
+			(node
+				(ref "R39")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "13")
+				(pinfunction "GPIO9_13")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "7")
+			(name "/DC")
+			(class "Default")
+			(node
+				(ref "R21")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "31")
+				(pinfunction "GPIO19_31")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "8")
+			(name "/DIO1")
+			(class "Default")
+			(node
+				(ref "R34")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "7")
+				(pinfunction "GPIO4_7")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "9")
+			(name "/DIO2")
+			(class "Default")
+			(node
+				(ref "R35")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "8")
+				(pinfunction "GPIO5_8")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "10")
+			(name "/DIO3")
+			(class "Default")
+			(node
+				(ref "R36")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "9")
+				(pinfunction "GPIO6_9")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "11")
+			(name "/DIO4")
+			(class "Default")
+			(node
+				(ref "R37")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "10")
+				(pinfunction "GPIO7_10")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "12")
+			(name "/DIO5")
+			(class "Default")
+			(node
+				(ref "R30")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "2")
+				(pinfunction "GPIO0_2")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "13")
+			(name "/DIO6")
+			(class "Default")
+			(node
+				(ref "R31")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "3")
+				(pinfunction "GPIO1_3")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "14")
+			(name "/DIO7")
+			(class "Default")
+			(node
+				(ref "R32")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "4")
+				(pinfunction "GPIO2_4")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "15")
+			(name "/DIO8")
+			(class "Default")
+			(node
+				(ref "R33")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "5")
+				(pinfunction "GPIO3_5")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "16")
+			(name "/EOI")
+			(class "Default")
+			(node
+				(ref "R38")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "12")
+				(pinfunction "GPIO8_12")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "17")
+			(name "/IFC")
+			(class "Default")
+			(node
+				(ref "R42")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "16")
+				(pinfunction "GPIO12_16")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "18")
+			(name "/LED_ERR")
+			(class "Default")
+			(node
+				(ref "R14")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "35")
+				(pinfunction "GPIO23_35")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "19")
+			(name "/LED_USB")
+			(class "Default")
+			(node
+				(ref "R13")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "34")
+				(pinfunction "GPIO22_34")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "20")
+			(name "/NDAC")
+			(class "Default")
+			(node
+				(ref "R41")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "15")
+				(pinfunction "GPIO11_15")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "21")
+			(name "/NRFD")
+			(class "Default")
+			(node
+				(ref "R40")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "14")
+				(pinfunction "GPIO10_14")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "22")
+			(name "/QSPI_SS")
+			(class "Default")
+			(node
+				(ref "R10")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "60")
+				(pinfunction "~{QSPI_SS}_60")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "23")
+			(name "/REN")
+			(class "Default")
+			(node
+				(ref "R43")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "17")
+				(pinfunction "GPIO13_17")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "24")
+			(name "/SRQ")
+			(class "Default")
+			(node
+				(ref "R45")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "19")
+				(pinfunction "GPIO15_19")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "25")
+			(name "/SWCLK")
+			(class "Default")
+			(node
+				(ref "R7")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "24")
+				(pinfunction "SWCLK_24")
+				(pintype "input")
+			)
+		)
+		(net
+			(code "26")
+			(name "/SWDIO")
+			(class "Default")
+			(node
+				(ref "R8")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "25")
+				(pinfunction "SWDIO_25")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "27")
+			(name "/UART_RX")
+			(class "Default")
+			(node
+				(ref "R11")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "28")
+				(pinfunction "GPIO17_28")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "28")
+			(name "/UART_TX")
+			(class "Default")
+			(node
+				(ref "R12")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "27")
+				(pinfunction "GPIO16_27")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "29")
+			(name "/USB_D+")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "A6")
+				(pinfunction "D+_A6")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J1")
+				(pin "B6")
+				(pinfunction "D+_B6")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R2")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "30")
+			(name "/USB_D-")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "A7")
+				(pinfunction "D-_A7")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "J1")
+				(pin "B7")
+				(pinfunction "D-_B7")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R1")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "31")
+			(name "/USB_DM")
+			(class "Default")
+			(node
+				(ref "R1")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "51")
+				(pinfunction "USB_DM_51")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "32")
+			(name "/USB_DP")
+			(class "Default")
+			(node
+				(ref "R2")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "52")
+				(pinfunction "USB_DP_52")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "33")
+			(name "/V1V1_SENSE")
+			(class "Default")
+			(node
+				(ref "R26")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "42")
+				(pinfunction "GPIO28/ADC2_42")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "34")
+			(name "/VBUS_SENSE")
+			(class "Default")
+			(node
+				(ref "C26")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R22")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R23")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "40")
+				(pinfunction "GPIO26/ADC0_40")
+				(pintype "bidirectional")
+			)
+		)
+		(net
+			(code "35")
+			(name "/XIN")
+			(class "Default")
+			(node
+				(ref "C4")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "21")
+				(pinfunction "XIN_21")
+				(pintype "input")
+			)
+			(node
+				(ref "Y1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "36")
+			(name "/XOUT")
+			(class "Default")
+			(node
+				(ref "R6")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "22")
+				(pinfunction "XOUT_22")
+				(pintype "output")
+			)
+		)
+		(net
+			(code "37")
+			(name "GND")
+			(class "Power")
+			(node
+				(ref "C1")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C10")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C11")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C12")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C13")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C14")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C15")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C16")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C17")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C18")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C19")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C2")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C20")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C21")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C26")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C3")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C4")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C5")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C6")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C7")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "C9")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "D1")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D2")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "D3")
+				(pin "1")
+				(pinfunction "K_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "A1")
+				(pinfunction "GND_A1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "A12")
+				(pinfunction "GND_A12")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "B1")
+				(pinfunction "GND_B1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "B12")
+				(pinfunction "GND_B12")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "SH")
+				(pinfunction "SHIELD_SH")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "12")
+				(pinfunction "SHIELD_12")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "18")
+				(pinfunction "GND(DAV)_18")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "19")
+				(pinfunction "GND(NRFD)_19")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "20")
+				(pinfunction "GND(NDAC)_20")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "21")
+				(pinfunction "GND(IFC)_21")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "22")
+				(pinfunction "GND(SRQ)_22")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "23")
+				(pinfunction "GND(ATN)_23")
+				(pintype "passive")
+			)
+			(node
+				(ref "J2")
+				(pin "24")
+				(pinfunction "LOGIC_GND_24")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J3")
+				(pin "MP")
+				(pintype "passive")
+			)
+			(node
+				(ref "J4")
+				(pin "2")
+				(pinfunction "GND_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "J4")
+				(pin "MP")
+				(pintype "passive")
+			)
+			(node
+				(ref "R21")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R23")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R28")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R4")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R5")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "1")
+				(pinfunction "1_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "47")
+				(pinfunction "VREG_PGND_47")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U1")
+				(pin "61")
+				(pinfunction "GND_61")
+				(pintype "power_in")
+			)
+			(node
+				(ref "U4")
+				(pin "1")
+				(pinfunction "GND_1")
+				(pintype "power_in")
+			)
+			(node
+				(ref "Y1")
+				(pin "2")
+				(pinfunction "G_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "Y1")
+				(pin "4")
+				(pinfunction "G_4")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "38")
+			(name "Net-(C5-Pad2)")
+			(class "Default")
+			(node
+				(ref "C5")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R6")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "Y1")
+				(pin "3")
+				(pinfunction "3_3")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "39")
+			(name "Net-(D1-A)")
+			(class "Default")
+			(node
+				(ref "D1")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R13")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "40")
+			(name "Net-(D2-A)")
+			(class "Default")
+			(node
+				(ref "D2")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R18")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "41")
+			(name "Net-(D3-A)")
+			(class "Default")
+			(node
+				(ref "D3")
+				(pin "2")
+				(pinfunction "A_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "R14")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "42")
+			(name "Net-(J1-CC1)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "A5")
+				(pinfunction "CC1_A5")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R4")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "43")
+			(name "Net-(J1-CC2)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "B5")
+				(pinfunction "CC2_B5")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R5")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "44")
+			(name "Net-(J2-ATN)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "11")
+				(pinfunction "ATN_11")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R44")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "45")
+			(name "Net-(J2-DAV)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "6")
+				(pinfunction "DAV_6")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R39")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "46")
+			(name "Net-(J2-DIO1)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "1")
+				(pinfunction "DIO1_1")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R34")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "47")
+			(name "Net-(J2-DIO2)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "2")
+				(pinfunction "DIO2_2")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R35")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "48")
+			(name "Net-(J2-DIO3)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "3")
+				(pinfunction "DIO3_3")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R36")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "49")
+			(name "Net-(J2-DIO4)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "4")
+				(pinfunction "DIO4_4")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R37")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "50")
+			(name "Net-(J2-DIO5)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "13")
+				(pinfunction "DIO5_13")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R30")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "51")
+			(name "Net-(J2-DIO6)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "14")
+				(pinfunction "DIO6_14")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R31")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "52")
+			(name "Net-(J2-DIO7)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "15")
+				(pinfunction "DIO7_15")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R32")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "53")
+			(name "Net-(J2-DIO8)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "16")
+				(pinfunction "DIO8_16")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R33")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "54")
+			(name "Net-(J2-EOI)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "5")
+				(pinfunction "EOI_5")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R38")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "55")
+			(name "Net-(J2-IFC)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "9")
+				(pinfunction "IFC_9")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R42")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "56")
+			(name "Net-(J2-NDAC)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "8")
+				(pinfunction "NDAC_8")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R41")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "57")
+			(name "Net-(J2-NRFD)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "7")
+				(pinfunction "NRFD_7")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R40")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "58")
+			(name "Net-(J2-REN)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "17")
+				(pinfunction "REN_17")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R43")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "59")
+			(name "Net-(J2-SRQ)")
+			(class "Default")
+			(node
+				(ref "J2")
+				(pin "10")
+				(pinfunction "SRQ_10")
+				(pintype "bidirectional")
+			)
+			(node
+				(ref "R45")
+				(pin "2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "60")
+			(name "Net-(J3-SWCLK)")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "1")
+				(pinfunction "SWCLK_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R7")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "61")
+			(name "Net-(J3-SWDIO)")
+			(class "Default")
+			(node
+				(ref "J3")
+				(pin "3")
+				(pinfunction "SWDIO_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R8")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "62")
+			(name "Net-(J4-RX)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "1")
+				(pinfunction "RX_1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R11")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "63")
+			(name "Net-(J4-TX)")
+			(class "Default")
+			(node
+				(ref "J4")
+				(pin "3")
+				(pinfunction "TX_3")
+				(pintype "passive")
+			)
+			(node
+				(ref "R12")
+				(pin "1")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "64")
+			(name "Net-(R10-Pad1)")
+			(class "Default")
+			(node
+				(ref "R10")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "SW1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+		)
+		(net
+			(code "65")
+			(name "Net-(U1-VREG_AVDD)")
+			(class "Default")
+			(node
+				(ref "C9")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "R3")
+				(pin "2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "46")
+				(pinfunction "VREG_AVDD_46")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "66")
+			(name "Net-(U1-VREG_LX)")
+			(class "Default")
+			(node
+				(ref "L1")
+				(pin "2")
+				(pinfunction "2_2")
+				(pintype "passive")
+			)
+			(node
+				(ref "U1")
+				(pin "48")
+				(pinfunction "VREG_LX_48")
+				(pintype "power_out")
+			)
+		)
+		(net
+			(code "67")
+			(name "VBUS")
+			(class "Power")
+			(node
+				(ref "C1")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "C2")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "A4")
+				(pinfunction "VBUS_A4")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "A9")
+				(pinfunction "VBUS_A9")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "B4")
+				(pinfunction "VBUS_B4")
+				(pintype "passive")
+			)
+			(node
+				(ref "J1")
+				(pin "B9")
+				(pinfunction "VBUS_B9")
+				(pintype "passive")
+			)
+			(node
+				(ref "R22")
+				(pin "1")
+				(pintype "passive")
+			)
+			(node
+				(ref "U4")
+				(pin "3")
+				(pinfunction "VI_3")
+				(pintype "power_in")
+			)
+		)
+		(net
+			(code "68")
+			(name "unconnected-(J1-SBU1-PadA8)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "A8")
+				(pinfunction "SBU1_A8")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "69")
+			(name "unconnected-(J1-SBU2-PadB8)")
+			(class "Default")
+			(node
+				(ref "J1")
+				(pin "B8")
+				(pinfunction "SBU2_B8")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "70")
+			(name "unconnected-(U1-GPIO18-Pad29)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "29")
+				(pinfunction "GPIO18_29")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "71")
+			(name "unconnected-(U1-GPIO20-Pad32)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "32")
+				(pinfunction "GPIO20_32")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "72")
+			(name "unconnected-(U1-GPIO24-Pad36)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "36")
+				(pinfunction "GPIO24_36")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "73")
+			(name "unconnected-(U1-GPIO25-Pad37)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "37")
+				(pinfunction "GPIO25_37")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "74")
+			(name "unconnected-(U1-GPIO27{slash}ADC1-Pad41)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "41")
+				(pinfunction "GPIO27/ADC1_41")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "75")
+			(name "unconnected-(U1-QSPI_SCLK-Pad56)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "56")
+				(pinfunction "QSPI_SCLK_56")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "76")
+			(name "unconnected-(U1-QSPI_SD0-Pad57)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "57")
+				(pinfunction "QSPI_SD0_57")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "77")
+			(name "unconnected-(U1-QSPI_SD1-Pad59)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "59")
+				(pinfunction "QSPI_SD1_59")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "78")
+			(name "unconnected-(U1-QSPI_SD2-Pad58)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "58")
+				(pinfunction "QSPI_SD2_58")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "79")
+			(name "unconnected-(U1-QSPI_SD3-Pad55)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "55")
+				(pinfunction "QSPI_SD3_55")
+				(pintype "bidirectional+no_connect")
+			)
+		)
+		(net
+			(code "80")
+			(name "unconnected-(U1-RUN-Pad26)")
+			(class "Default")
+			(node
+				(ref "U1")
+				(pin "26")
+				(pinfunction "RUN_26")
+				(pintype "input+no_connect")
+			)
+		)
+	)
+)

@@ -120,6 +120,12 @@ need no board: they are made as they are found and listed in section 2.
 - **For the housing:** `enclosure/build.py` gets the two holes through both parts, and
   its 3D check gets the screw.
 - **State:** rev B, asked for.
+- **Rev B as drawn (2026-11-21, `REVB_SIZE.md`):** the board lies between the screws (no
+  holes in it), and the housing (`enclosure/housing_b.py`) carries M3.5 x 0.6 x 12 mm
+  lock screws with knurled heads, sunk in notches at its ends, held in by a narrow ring
+  in each bore; it bears on the flange's ends. NorComp's 3.2 mm flange holes must be
+  opened to about 3.7 mm for them (the housing's check reports the steel in the way).
+  Still to do: measure the lab's instruments' studs; choose the screw.
 
 ### 1.9 The housing does not fit beside the 33120A's power plug
 - **Found:** Jason, 2026-11-19: housed, the adapter was just too big to go in with the
@@ -174,10 +180,87 @@ need no board: they are made as they are found and listed in section 2.
   bench Prologix's plug meets its board.
 - **State:** open, Jason's decision. Claude's view: option 1, keeping the electronics,
   the firmware and the pin map as they are (with 1.8's revision ID).
+- **Option 3 tried (2026-11-21, `REVB_SIZE.md`):** along the panel, as small as the parts
+  allow. Both boards placed and routed at **42.7 x 18.45 mm** (rev A: 60.0 x 25.5): between
+  the two lock screws, nothing past the flange's ends or below it, 7.4 mm above it (rev A:
+  9.85), the USB-C standing up so its cable leaves out of the back, parts on both sides.
+  One KiCad item open on each (the USB-C's locating peg, under the plug). Not ordered, not
+  reviewed, no housing yet. What it shows:
+  - the two SOIC-20W transceivers set GPiBridge's height. Along the panel, 7.4 mm above
+    the flange is about the least it can be with lock screws; about 4 mm without them;
+  - the Lite came out the same size, on the same corner round the RP2354A. A Lite no
+    taller than the flange needs a floorplan of its own (RP2354A beside the pins, test
+    pads for the debug connectors): worked through on paper only;
+  - rev B's other changes fit on it, except the jacks on the rails (1.1): no room, and
+    the ADC reads the rails instead (1.2).
 
 - **The Agilent 33220A (2026-11-19):** A1, plugged into its GPIB socket, covers its USB
   and Ethernet sockets, so it is GPIB alone while a GPiBridge is in. Another case for a
   board that leaves the instrument's back by the shortest way.
+- **Asked about rev B's housing (Jason, 2026-11-21):** can it stick out less? The board
+  as the "cheese" between two printed halves? Room for thick USB-C plugs? A right-angle
+  adapter so the instrument can stand against a wall?
+  - **Where it sticks out:** only past the flange's top edge, by 8.70 mm. Of that, 7.36 mm
+    is the board, set by the transceivers' row. The case's wall and fit add 1.35 mm. The
+    ends are inside the flange (the lock screws), as is the bottom edge (2.86 mm inside).
+  - **The board as the outside wall** would save those 1.35 mm, and 2.7 mm of total height
+    (21.1 to 18.45 mm), nothing else. But that edge carries the transceivers' logic-side
+    pads 0.3 mm in (DIO1-8, ATN, EOI, DAV, NRFD, NDAC, IFC, REN, SRQ, DC, PE, all to the
+    RP2354A), and XOUT 0.4 mm in. A spark from a finger on the bare edge would reach
+    them. Pulling copper back about 1 mm, with a ground guard along the edge, grows the
+    board by about what the case saves. **Not worth it on this board.** The lever is the
+    board: the Lite on a floorplan of its own, no taller than the flange (nothing past it
+    anywhere); GPiBridge without lock screws, about 4 mm above the flange; or option 1.
+  - **USB-C plugs:** nothing rises within 1.0 mm of the receptacle's mouth (the lock screws'
+    heads 0.4 mm), so any plug seats. `housing_b.py`'s check now puts a 40 x 40 mm block
+    there.
+  - **Right-angle USB-C adapters** exist for a few dollars or euros, in two kinds: up/down,
+    bending across the plug's thin side, and left/right, bending along its wide side. USB-C
+    is reversible, so each kind points either of two opposite ways. On rev B the
+    receptacle's long side runs along the GPIB plug's long side. A left/right adapter then
+    sends the cable along the connector, an up/down one across it. The adapter's back is
+    about 25-30 mm from the plug's flange, against 60-100 mm for a straight plug and its
+    cable's bend. Try a cable both ways round in the adapter: a badly wired one passes
+    only one data pair. The adapter is a lever on the receptacle. Pressed toward the board,
+    it lands on the lid 1.0 mm down; pulled away, it loads the four plated legs. A
+    right-angle cable is the gentler choice.
+  - **The joint between base and lid** lay at the board's top face, so the path along it
+    to those pads was the wall, the fit and 0.3 mm: about 1.65 mm of hairline. **Made a
+    lip (Jason, 2026-11-21):** the lid's wall wraps the board's edge and comes 1.0 mm down
+    over a rim of the base. That is about 4.2 mm, inside the wall's own 1.2 mm, so the
+    outline did not grow. It is no deeper because the M2 heads' counterbores leave 1.0 mm
+    of base under the joint at the ends. The M2s now have 5.0 mm of thread in the lid
+    (2.4 before).
+
+### 1.10 The debug connectors (J3 SWD, J4 UART): used with the case off; fitted or not
+- **Asked:** Jason, 2026-11-21: never used; are they only for a bricked board; do we need
+  them; would dropping them save space; mark them do-not-fit; no openings in the housing
+  for them in any case.
+- **What they are for:** J3 is the RP2354A's SWD port, for a Raspberry Pi Debug Probe. It
+  loads firmware and debugs it (halt, step, read memory) with nothing working on USB.
+  It runs without the crystal, which the ROM's USB bootloader needs. J4 is the UART,
+  which carries the firmware's JSON log from its first line.
+- **Not needed for recovery:** the RP2354A's USB bootloader is in ROM and nothing can
+  overwrite it. It is reached by `++t bootsel`, by `picotool reboot -u`, by three crashes
+  in a row, and on rev B by bridging the BOOT pads while plugging in. The JSON log also
+  comes over USB (`++t console 1`). The bring-up of A1, A2 and L1 never used either
+  connector.
+- **Where they would matter:** a new layout's first boards, if one does not come up on
+  USB at all (the crystal, the USB-C's joints, the 1.1 V). Rev B is a new layout. The
+  bare pads would do for that, with wires soldered on or held to them.
+- **No board space saved:** GPiBridge's size is set by the transceivers' row and the lock
+  screws; its connectors sit in the strip on the back above the plug's body. The Lite's
+  are on top, in its corner round the RP2354A. A smaller Lite (`REVB_SIZE.md`) would have
+  test pads instead anyway. Nor do they set the housing's thickness.
+- **Do-not-fit saves** one extended part per board type: $3 per order and about $0.20
+  for each of the two per board (`mfg/release-*/cost_estimate.csv`), about $8 for 12
+  boards. The footprints stay as pads.
+- **The housing (done, 2026-11-21):** no opening for a cable and no UART or SWD on the
+  lid. There is still room inside for fitted connectors: GPiBridge's in bays open only
+  toward the instrument, the Lite's in closed pockets under 0.88 mm of lid.
+- **State:** fitting them is Jason's decision. Claude's view: fit them on rev B's first
+  order, as insurance on a new layout, and leave them off later orders. JLCPCB fits a
+  panel's six boards alike.
 
 ### 1.8 One firmware for every board and revision: make the board ID fail-safe, and carry the revision
 - **Asked:** Jason, 2026-11-19 (one firmware for GPiBridge and the Lite).
@@ -204,6 +287,13 @@ need no board: they are made as they are found and listed in section 2.
   `sim_board` and `test_bare_names_a_board_without_r21`; a board read as unknown gets the
   label U1 in the bring-up. First on hardware: L1, read as the Lite (flash, bare and plug
   PASS, 09:30-09:32). Rev B ID pin: asked for.
+- **State, 2026-11-21: done in rev B's design and firmware 0.6.0** (section 2.17). Rev B
+  carries a divider on GP29 (R27, R28: 10 k / 4.7 k on GPiBridge, 4.7 k / 10 k on the
+  Lite); R21 keeps its meaning. `firmware/BOARD_ID.md` is the contract: the GPIO map and
+  R21 frozen, the GP29 values given out and the ones reserved for revisions C to F, what
+  a board that cannot keep the map must do (leave out R21), the settings' layout, the USB
+  IDs. One image runs rev A and rev B; on a GP29 value it does not know it runs the board
+  R21 names and says `rev ?`.
 
 ## 2. Firmware, changed before the first board (0.3.0 to 0.4.0, 2026-11-15)
 
@@ -543,9 +633,189 @@ A1 on the bench's 33120A at GPIB 10, its OUTPUT by coax on the SDS2104X Plus's c
     Without `--vid`/`--pid`, picotool finds no GPiBridge at all.
   - All three boards flashed (`flash` PASS).
 
+### 2.16 Firmware 0.5.0: USBTMC, and what its hosts taught (A1, 2026-11-20)
+
+- **What it is.** After `++t usbtmc 1` the adapter is also a USB test-and-measurement
+  instrument (USBTMC, USB488): the instrument at `++addr`, to a VISA or to Linux's
+  `usbtmc` driver. `usbtmc.c` is the front end, with no USB stack in it; `usbtmc_usb.c`
+  is its TinyUSB side. `HANDBOOK.md` §2 says how it behaves, `COMPATIBILITY.md` what has
+  been run with it.
+- **Not TinyUSB's own USBTMC class** (0.18, in the pinned SDK): it never makes Bulk-OUT
+  ready again after a TRIGGER message, has no REN_CONTROL, GO_TO_LOCAL or LOCAL_LOCKOUT,
+  and its notification call refuses unless a notification is already on its way. Ours is
+  a class driver beside the reset interface's.
+- **Tested first where no board is needed.** `test_usbtmc` plays the USB host against the
+  simulated instrument: 280 checks, and four mistakes built into `usbtmc.c` on purpose,
+  each caught (by 15, 61, 11 and 2 checks).
+- **On A1, bus off** (nobody had said what was cabled, so the bus stayed off throughout;
+  `bytes_out` 0 before and after):
+  - Linux's `usbtmc` driver: `tools/usbtmc_check.py`, 15 checks of 15, about 2000 round
+    trips a second; a query with the bus off answered empty in 12 ms; the status byte an
+    error (EIO), as it should be.
+  - The serial port and USBTMC at once: 300 and 600 round trips in 0.28 s, none wrong.
+  - `picotool reboot` reached the board after every flash and in every layout.
+- **Two things only hosts could teach**, both about where the interface sits. The serial
+  port keeps interface 0, where every program and name expects it, so USBTMC came after
+  it, at interface 3.
+  - **Linux's `usbtmc` driver sends four class requests to interface 0**, whatever the
+    interface's number: GET_CAPABILITIES, INDICATOR_PULSE, INITIATE_CLEAR,
+    CHECK_CLEAR_STATUS. The serial port's driver stalled them: "can't read capabilities"
+    in the kernel log, and the driver's clear failed (9 checks of 15). **Fix:** while
+    USBTMC is on, the serial ports' class driver is TinyUSB's behind a door of ours that
+    hands those four to `usbtmc.c`. 15 of 15.
+  - **pyvisa-py's USB backend (0.8.1) takes interface 0 whatever it is**, and unbinds its
+    kernel driver first: with USBTMC at interface 3 that was the serial port's, and
+    `/dev/ttyACM0` was gone until a restart (sent as `++rst` through `/dev/usbtmc1`).
+    **Fix:** a second layout, `++t usbtmc 2`, with USBTMC at interface 0 and the serial
+    port at 1. PyVISA then worked: 129 answers of every length, 2173 a second. The price
+    is the serial port's name (`...-if01`; lab-instrument-control looks for `-if00`), so
+    layout 1 stays the one that changes nothing for "++" programs.
+- **A failsafe for a board that USBTMC keeps off USB.** A start with the interface that
+  the host has not configured after 8 s is followed by one without it
+  (`"usbtmc":"fallback"`). `++t usbtmc fault` plants the fault: one start whose USBTMC
+  interface the firmware refuses, as a descriptor mistake would. On A1 Linux said "can't
+  set config #1, error -32" and the board was back 9.16 s after the command (9.14 s in
+  layout 2), parked as before; `++rst` brought the interface back.
+- **Two older faults found on the way.**
+  - **`++t console 1` did nothing after `++savecfg 0`**: it saved only if saving was on,
+    and then restarted without it. `tools/gpibridge.py` and `examples/` have sent
+    `++savecfg 0` first since 2026-11-19, so `console-port on` was broken from then.
+    The settings that change the USB device (`console`, `usbtmc`) are now saved whatever
+    `++savecfg` says, and nothing else with them. `test_prologix` has it.
+  - **The watchdog started after USB did**, so a start that hung inside TinyUSB's start
+    would have hung for good. It now starts first.
+- **The settings survive the update because their size did not change.** `usbtmc` took a
+  byte that was padding. A setting that changed the size would send every board back to
+  the defaults at the update, which take the bus when plugged in: `prologix.h` now
+  refuses to compile that. A1 came back from the flash with `++t autostart 0`.
+- **`++t compat 1` also raises DSR and DCD** on the serial port (CDC's SERIAL_STATE; the
+  notification endpoint is 16 bytes for it, was 8). On Linux: CTS on always, as before;
+  DSR and DCD off, then on with compat 1, off again after compat 0 and a restart. What
+  Windows makes of it is the open question below.
+- **Not done:** an instrument (the bus was never on), Windows, macOS, a vendor's VISA.
+
+### 2.17 Firmware 0.6.0: one image for every board, past and future (2026-11-21)
+
+- **Asked:** Jason, 2026-11-21: the firmware for rev B's ADC pins, and "compatible with
+  all versions by having the firmware itself perform run-time checks on boot ... it
+  would be convenient if the firmware was always forward and backward compatible".
+- **Which board, at every start** (`board_id.c`, `hal_rp2350.c`): R21 as since 0.4.5,
+  then GP29 through the ADC, its input buffer off (RP2350-E9), with the pad's pull-up,
+  its pull-down and neither. A divider barely moves with the pull; rev A's bare pin goes
+  from end to end. The ratio names the board: 0.320 GPiBridge rev B, 0.680 the Lite rev
+  B; 0.248, 0.405, 0.180, 0.107 and their mirrors are kept for revisions C to F, 0.500
+  for a third kind of board. **`firmware/BOARD_ID.md` is the contract** every future
+  board keeps: the GPIO map frozen, R21's meaning, the GP29 values, GP26-28's meaning on
+  every board with an ID, and what a board that cannot keep the map must do (leave out
+  R21, so every firmware since 0.4.5 stays off it).
+- **Forward:** a GP29 value this image does not know is a newer board of the family R21
+  names: it runs, says `GPiBridge rev ? (ID 0.405)`, reads and shows the rails, and does
+  not act on them. A known value that R21 contradicts: off the bus, as a missing R21 is.
+  Firmware 0.4.5-0.5.0 on rev B: runs (the map and R21 are the same); calls it rev A.
+- **Backward:** on rev A, what 0.5.0 did. GP29 is probed for 1.5 ms at start, then left
+  an ADC input, no pull, buffer off.
+- **Rev B's rails** in `++t status` and `++t info` (`vbus_mv`, `bus5v_mv`, `v1v1_mv`, the
+  reference taken as 3.3 V), and in `++t selftest` (the 5 V off and on); `++t info` also
+  `rev`, `id` and the three raw readings. The bring-up's `bare` step checks them (VBUS,
+  +1V1, +5V_GPIB on and off) where rev A needs the scope's `rails` step.
+- **The transceivers' 5 V, checked before they are driven** (rev B GPiBridge): after the
+  switch closes the firmware waits up to 50 ms for 4.0 V on GP27; if it does not come, it
+  switches off again, stays off the bus, keeps ERR lit and says why (`"refused"` in
+  `++t status`). On the bus, the main loop looks every 10 ms; under 3.5 V twice running,
+  it lets go of every line at once and switches off. Rev A cannot see its 5 V.
+- **A gap closed on the way:** `hal_totem()` set PE high whether or not the transceivers
+  had power. No path reached it unpowered before; a refused raw start would have.
+- **Settings:** the layout is unchanged (14 bytes); 0.6.0 adds none. `BOARD_ID.md` says
+  where new ones go so that older firmware keeps its own (byte 7, then a second record).
+- **USB IDs:** still 1209:0001. `tools/gpibridge.py`, `tools/usbtmc_check.py`,
+  `tools/gpib_report.py` and `bringup/adapter.py` find boards by a list (`USB_IDS`), so an
+  own PID is a line added there and in the udev rule, and older boards are still found.
+- **Simulated first** (`make -C firmware/test`, `pytest bringup/`):
+  - `test_board`: 10,996 checks over 10,935 tolerance corners (resistors 1 %, pad pulls
+    30-80 k, ADC offset and gain, the rail): every assigned and reserved value read as
+    itself, at most 14 thousandths off its 25 window; a bare pin as rev A; a resistor
+    open, the pin shorted, a read with the buffer on: odd, never rev A, never a value;
+    the names; the settings' layout.
+  - `test_wire` on seven boards (rev A, its Lite, R21 missing, rev B, its Lite, a future
+    ID, an ID that contradicts R21): 0 contention, 0 back-power, 0 ADC reads with the
+    buffer on, 0 failures. On rev B with no 5 V, with the pin rules on: refused, and
+    nothing driven into the unpowered transceivers; the 5 V gone while on the bus: let go
+    at once, and back on when it returns. Three mistakes planted in scratch copies, each
+    caught: no supply check (7546 back-power breaches), the ID read with the buffer on
+    (51 ADC-buffer breaches), no watch (18 failures).
+  - Unchanged: `test_prologix` 96, `test_usbtmc` 280 and its four planted faults,
+    sigrok 12 of 12, the compatibility check 58 of 58.
+  - `pytest bringup/`: 48 passed (39 before): rev B and its Lite pass `bare`; four rail
+    faults (a weak port, the core rail low, the 5 V switch stuck either way) each fail it
+    by name; a rev B with no 5 V stays off the bus, and one whose 5 V goes while it talks
+    to an instrument is off the bus 0.5 s later, saying why; a board with a future ID works with an instrument and fails `bare` on its name
+    alone.
+- **On A1** (rev A, USB only, the bus off throughout; nobody had said what it was cabled
+  to), 11:21-11:23:
+  - 0.5.0 -> 0.6.0: `"board":"GPiBridge rev A"`, `"id":"none"`, GP29 read 3882 with the
+    pull-up, 58 with the pull-down (a swing of 93 % of full scale; a divider moves under
+    25 %). The pull-up reading is 0.17 V short of the rail: the ADC's own sampling load
+    on the 50 k pull, well inside the margin.
+  - The settings across updates, both ways: 0.5.0 -> 0.6.0 -> 0.4.6 (what A2 and L1 run,
+    built from the last commit) -> 0.6.0, each start reading `++t autostart 0`, compat
+    off, USBTMC off, address 1, `++eos 0`, `++eoi 1`, `++read_tmo_ms 500`, as saved.
+    (0.4.6 has no `++t compat` query; it answered with its help.)
+  - Left parked on 0.6.0: bus off, `++t autostart 0`, USBTMC and compat off.
+- **Not done:** a rev B board (none exists); the 5 V check on hardware; `++t selftest` on
+  A1 (it switches the transceivers on: not with something unknown on the plug).
+- **After an independent review of 0.6.0 and 0.5.0 (2026-11-21, still 0.6.0)**, each fix
+  with a test, or a mistake planted in a scratch copy, that fails without it:
+  - **The 5 V inside a transfer** (S1): only the main loop looked, so a read with
+    `++read_tmo_ms 3000` went on driving the lines into unpowered transceivers for 3 s.
+    Every wait on the bus now looks about every 10 ms, and at once when a handshake goes
+    wrong; the transfer ends with `GPIB_OFF`. Off, the pin layer drives nothing, whatever
+    it is asked. `test_wire revb`: the 5 V cut 5 ms into a 3 s read and into a write, the
+    pin rules on: off 8.2 and 3.2 ms later, no breach after the 11 ms the firmware needs
+    to see it; planted: 3 s, 5,968,162 breaches. A stop from a USB callback inside a
+    transfer (a suspend) lets go without a handshake. `pytest`: the 3 s read on a
+    simulated rev B ends at once.
+  - **USBTMC's own address** (U1): it shared the serial port's live `++addr`. Now its own:
+    the saved `++addr` at the start, `++addr` in-band after; never saved as the serial
+    port's. RAM only, so the settings' last free byte stays free.
+  - **The GPIB port found in every layout** (S6): by the interface's name, then the
+    lower interface number, then `++ver`; with `++t usbtmc 2` it is interface 1.
+  - **USBTMC and the serial port** (S2-S5): SRQ polled for USBTMC only once a program uses
+    it (Linux's driver asks the capabilities of every board it sees), and not while the
+    serial port has used `++srq` or `++spoll` in the last 10 s; a waiting read given up
+    when the serial port uses the bus, and answered empty when the bus goes off;
+    READ_STATUS_BYTE answers at once, 0 in the control answer and the byte on the
+    interrupt endpoint (USB488 4.3.1), its poll the main loop's, never inside the USB
+    stack; aborts checked against the transfer's tag.
+  - **Smaller:** ADC samples flagged CS.ERR dropped (the model flags every 11th: kept,
+    rev B read as `rev ?`); the self-test waits up to 50 ms for the 5 V to fall; the bus
+    started from the main loop, not inside the USB mount callback; core 0's stack 4 KB;
+    bcdDevice 0x0210 plus the layout (Windows keys its cache on it); CDC notification
+    completions kept from TinyUSB's assert.
+  - **From the Wine runs:** `++ver` is now "GPiBridge GPIB-USB controller, compatible with
+    version 6.107, firmware 0.6.0": KE5FX's toolkit reads "ersion %d.%d" and took 0.5.0 for
+    a Prologix too old for `++auto` and `++read`. `++auto 1` addresses the instrument to
+    talk and reads its answer, and `++auto 0` to listen, as the Prologix manual's 8.2
+    says (EZGPIB's other way to read). Lines still end at CR or LF, as in every firmware
+    (pinned in `test_prologix`): EZGPIB's choice between its two ways is timing, not that.
+- **On a live bus at last (A2 on an HP 3325B, L1 on an HP 5370B, 2026-11-21):** 0.6.0
+  called them "GPiBridge rev A" and "GPiBridge Lite rev A" (`id_raw` [3889,62,673] on L1: a
+  bare GP29). `fun_numbers.py` gave the same as on 0.4.6 (-0.034 ppm, no timeouts). Under
+  Wine, against both instruments (`firmware/test/wine/wine_bench.py`), it went from 4 of 8 on
+  0.4.6 to 8 of 8 on 0.6.0, and 7 of 7 for this repository's tools.
+  - KE5FX's toolkit needed 0.6.0's `++ver` on real instruments as in simulation: with 0.4.6 and
+    `++t compat 0`, QUERY and 5370.EXE never sent `++read`.
+  - EZGPIB read as from a newer Prologix on 0.4.6's `++ver` answer and as from an older one
+    on 0.6.0's, two runs each, with the same search bytes. Only 0.6.0 answers the older way.
+  - **Open, for a later firmware:** `"timeouts"` counts every read that ended at
+    `++read_tmo_ms`, also one that brought a whole answer. The 5370B ends its answers in CR
+    LF without EOI, so each `++read eoi` of it counts one: L1 counted 41, every reading
+    intact. Counting "ended by the timeout with nothing" apart would keep the counter a sign
+    of trouble.
+
 ### 2.7 New commands, for the bring-up and after
 `++t info`, `++t lines`, `++t selftest`, `++t raw ...`, `++t identify`,
-`++t autostart`, `++t power 2`. `HANDBOOK.md` section 2 lists them.
+`++t autostart`, `++t power 2`; from 0.5.0 `++t usbtmc`, `++t echo`. `HANDBOOK.md`
+section 2 lists them.
 
 ## 3. Open questions, for the first boards to answer
 
@@ -569,8 +839,9 @@ A1 on the bench's 33120A at GPIB 10, its OUTPUT by coax on the SDS2104X Plus's c
 | 16,000 points: how long, against the Prologix's 7 to 9 s? | stage 4 | A1: 9.6 s, then **8.1 s** once lab-instrument-control stopped re-asking during the upload (2.13). The scope saw the 16,000 points played as sent (correlation, `143954_gen_A1.json`) |
 | The Lite's low level on a real bus (0.22 V expected with one instrument) | stage 6 | |
 | Does it work on macOS and on Windows 10/11 as `README.md`'s steps say: no driver, the port found by itself? | a Mac and a Windows PC, a board and any instrument | not yet run (2026-11-20). All the bench work has been on Linux |
-| Do KE5FX's GPIB Toolkit and EZGPIB find it on Windows? Both raise RTS and wait for CTS, which a CDC serial port does not have | a Windows PC | not yet run. Until 2026-11-20 `README.md` and `HANDBOOK.md` said both work, from the design's intent and no run. Microsoft documents that `usbser` reports CTS always on; the AR488 project's notes say KE5FX's tools work on that driver and EZGPIB does not unless patched |
-| Do PyVISA and PyMeasure drive it through their Prologix support? | `sim_board`, then a board | on the simulated boards **yes**, 18 checks of 18 on each (PyVISA 1.16.2 with pyvisa-py 0.8.1, PyMeasure 0.16.0; `firmware/test/compat_check.py`, 2026-11-20). Not yet on a board |
+| Do KE5FX's GPIB Toolkit and EZGPIB find it on Windows? Both raise RTS and wait for CTS, which a CDC serial port does not have | a Windows PC, `tools/gpib_report.py` first (`COMPATIBILITY.md`, plan A) | not yet run. Until 2026-11-20 `README.md` and `HANDBOOK.md` said both work, from the design's intent and no run. Linux shows CTS on always (A1). For Windows the sources disagree: Microsoft wrote that `usbser` assumes CTS; the AR488 notes say KE5FX's tools work on that driver and EZGPIB does not unless patched. From 0.5.0 `++t compat 1` raises DSR and DCD, which may be what Windows wants: not known |
+| Do other people's Prologix libraries drive it? | `sim_board`, then a board | on the simulated boards **yes**: PyVISA 1.16.2 with pyvisa-py 0.8.1, PyMeasure 0.16.0 and prologix-gpib-async 1.5.0, 29 checks on each board (`firmware/test/compat_check.py`, 2026-11-20). Not yet on a board |
+| Does USBTMC work with an instrument, and with NI's, Keysight's and R&S's VISA? | a board on the bus (`COMPATIBILITY.md`, plan C), and a Windows PC (plan A) | with the bus off on Linux **yes** (2.16: the kernel's driver, python-usbtmc, PyVISA in layout 2). With an instrument, and on Windows: not yet run |
 
 ## 4. From `DESIGN_NOTES.md` section 6, for the record
 

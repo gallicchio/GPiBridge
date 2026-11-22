@@ -1,0 +1,22 @@
+the GPiBridge was off the bus: switching it on (++t power 1)
+the GPiBridge was off the bus: switching it on (++t power 1)
+                                                        3325B (set)                             5370B
+10 MHz: the round one                                10,000,000.000                                 -
+1 2 3 4 5 6 7 8 9                                    12,345,678.900                     12,345,678.42
+pi MHz                                                3,141,592.654                      3,141,592.55
+e MHz                                                 2,718,281.828                      2,718,281.75
+the golden ratio, MHz                                 1,618,033.989                      1,618,033.92
+the caesium second: 9 192 631 770 Hz, over 1000       9,192,631.770                      9,192,631.43
+the hydrogen line, 1420.405752 MHz, over 1000         1,420,405.752                      1,420,405.74
+the speed of light, 299 792 458 m/s, over 100         2,997,924.580                      2,997,924.49
+Avogadro's number, 6.02214076E23, over 1E17           6,022,140.760                      6,022,140.55
+2 to the 24th                                        16,777,216.000                     16,777,215.40
+867-5309                                              8,675,309.000                      8,675,308.66
+all ones                                             11,111,111.111                     11,111,110.66
+all nines, near the top of its range                 19,999,999.999                     19,999,999.21
+123456.789 Hz                                           123,456.789                        123,456.81
+1 MHz                                                 1,000,000.000                        999,999.97
+left: the 3325B at 1 mVpp; both on the front panels
+
+15 numbers in 0.5 min
+5370B: read 14 of 15; -0.034 ppm from the 3325B (median), each number's median from -0.043 to +0.193 ppm

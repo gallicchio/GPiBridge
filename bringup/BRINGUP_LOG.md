@@ -785,9 +785,156 @@ Record: `results/2026-11-19/134453_flash_L1.json`
     simulator's fixed `VOLT?` answer to follow `APPL`; its "special" bytes were first
     clipped away by its own range limit; then two of them were out of range.
 - The test is now `firmware/test/compat_check.py`, run by `make -C firmware/test` on
-  both boards (GPiBridge and the Lite): 36 of 36 (08:05). It skips itself, and says so,
+  both boards (GPiBridge and the Lite): 36 of 36 (22:41 that evening; I first wrote
+  08:05 here, a guess). It skips itself, and says so,
   where the libraries are missing; `make compat-venv` puts them in `firmware/test/.venv`.
   InstrumentKit, which has a Prologix mode too, would not install on this Python (3.14).
 - This says the "++" layer and the bus engine suit both libraries. It says nothing of
   USB, a real instrument, macOS or Windows. EZGPIB and KE5FX's toolkit are still not
   run (`REVB.md` section 3).
+
+## 2026-11-20 22:43-23:35  Firmware 0.5.0: USBTMC; A1 with its bus off (by hand)
+
+- Why: Jason asked for USBTMC and its tests, and what to do about CTS (Prompt 54). Done
+  by a second Claude session beside the one on the rev B board; this entry is its.
+- **A1 only, and its bus never on.** Nobody had said what is cabled today, and A1 may still
+  be in the 33220A: no `++t power 1`, no autostart, no instrument touched, nothing
+  claimed. `bytes_out` was 0 before and after every run.
+- Host tests first: `test_usbtmc`, 280 checks, and four built-in mistakes each caught;
+  `test_prologix` 96; `compat_check.py` 58 of 58 with a third library
+  (prologix-gpib-async 1.5.0, through a TCP port); `pytest bringup/` 39 passed.
+- 23:14 A1 flashed with 0.5.0 (from 0.4.6). It came back parked: `++t autostart 0` kept,
+  bus off, address 1 as saved. `picotool reboot -a` and `-u` both reached it.
+- 23:14 `++t usbtmc 1`: four interfaces, `/dev/usbtmc1` on the kernel's `usbtmc` driver.
+  - 23:16 `tools/usbtmc_check.py`: 9 of 15. The six that failed were the class requests
+    Linux's driver sends to interface 0 whatever the interface's number ("can't read
+    capabilities" in the kernel log).
+  - 23:18 flashed again with those four requests taken at interface 0 too: **15 of 15**,
+    2047 round trips a second, capabilities 4/1/7/7 in sysfs.
+- 23:18 **The failsafe**, with a fault planted (`++t usbtmc fault`, as this command was
+  then spelt `++t usbtmc 2`): Linux "can't set config #1, error -32"; the board back
+  9.16 s after the command without the interface (`"usbtmc":"fallback"`), parked; `++rst`
+  brought the interface back.
+- 23:19 Both ports at once: 300 `++ver` on the serial port while USBTMC echoed 600
+  answers, 0.28 s, none wrong.
+- 23:19 `++t compat 1`: Linux then shows DSR and DCD on (CTS on, as always, RTS dropped or
+  not); they stay on over a restart, and are off again after `++t compat 0` and a restart.
+- 23:19 PyVISA with pyvisa-py's USB backend: "Resource busy". It takes interface 0
+  whatever it is and had unbound the serial port's driver: `/dev/ttyACM0` gone. `++rst`
+  sent through `/dev/usbtmc1` brought it back.
+- 23:22 flashed a third time, with a second layout (`++t usbtmc 2`: USBTMC at interface 0,
+  the serial port at 1). `picotool` again first. `usbtmc_check.py` 15 of 15. PyVISA:
+  `++ver`, 129 answers of every length (2173 a second), a termination character; a query
+  with the bus off timed out after its 3 s, which is PyVISA asking again each time the
+  adapter's empty answer comes. python-usbtmc 0.8: both layouts, the same lines, pulse,
+  trigger and clear; a query with the bus off answered empty in 12 ms.
+- 23:23 The failsafe again in layout 2: back after 9.14 s.
+- 23:27 **A1 left as found but for the firmware:** 0.5.0, `++t usbtmc 0`, `++t compat 0`,
+  bus off, `++t autostart 0`, address 1; `picotool reboot -a` reached it once more.
+- Scratch helpers (not kept): a wrapper that refuses any command which could switch the
+  bus on; the PyVISA and python-usbtmc runs. Kept: `tools/usbtmc_check.py`,
+  `tools/gpib_report.py` (run on A1, bus off, and on `sim_board` with `--address 10`).
+- Not done, and not to be read into the above: USBTMC with an instrument; anything on
+  Windows or macOS; EZGPIB and KE5FX's toolkit. `COMPATIBILITY.md` has the plan.
+- 23:35 `tools/gpibridge.py console-port on`, then `off`, on A1: the second port came and
+  went. It had done nothing since 2026-11-19, when the tool began with `++savecfg 0`
+  (`REVB.md` 2.16); 0.5.0 saves that setting regardless. A1 again as above, bus off.
+
+## 2026-11-21 11:21-11:23  Firmware 0.6.0 on A1, both directions of update (by hand, bus off)
+
+- 11:21 A1 on 0.5.0, after `++rst`: `++t autostart 0`, compat 0, USBTMC 0, `++addr 1`,
+  `++eos 0`, `++eoi 1`, `++eot_enable 0`, `++auto 0`, `++read_tmo_ms 500`; bus off.
+- 11:22 `tools/gpibridge.py flash` 0.6.0 (`firmware/build-bell`): `"board":"GPiBridge rev
+  A"`, `"rev":"A"`, `"id":"none"`, `"id_raw":[3882,58,665]` (GP29 with the pad's pull-up,
+  pull-down, neither: a bare pin); no rails (rev A has none); every setting as above.
+- 11:22 0.4.6 (built from the last commit in a scratch copy): every setting as above.
+- 11:22 0.6.0 again: every setting as above, `"id_raw":[3882,58,667]`, `usb_ready_ms` 903.
+- Left parked on 0.6.0: bus off, `++t autostart 0`, USBTMC and compat off.
+  `bytes_out` 0 throughout: the bus was never on. `REVB.md` 2.17.
+
+## 2026-11-21 12:30-12:32  Firmware 0.6.0 after the review, on A1 (by hand, bus off)
+
+- 12:30 before: 0.6.0 of 11:20, parked: `++t autostart 0`, compat 0, USBTMC 0, `++addr 1`,
+  `++eos 0`, `++eoi 1`, `++eot_enable 0`, `++auto 0`, `++read_tmo_ms 500`.
+- 12:30 `tools/gpibridge.py flash` the reviewed 0.6.0: `"board":"GPiBridge rev A"`,
+  `"id":"none"`, `"id_raw":[3881,58,668]`, `"adc_errors":0`; every setting as above;
+  `++ver` "GPiBridge GPIB-USB controller, compatible with version 6.107, firmware 0.6.0";
+  bcdDevice 2.10. The bring-up and `tools/gpibridge.py list` found the GPIB port by its
+  interface name.
+- 12:31 `++t compat 1`: DSR, DCD (and CTS, as always) on; 20 more SERIAL_STATE
+  notifications from toggling RTS, `++ver` (Prologix's string) answered after them.
+  `++t compat 0`, `++rst`: compat 0, `++ver` ours.
+- Left parked: bus off, `++t autostart 0`, USBTMC and compat off; `bytes_out` 0 throughout.
+
+
+## 2026-11-21 15:26-15:46  A2 on the HP 3325B, L1 on the HP 5370B: the fun numbers for 10 minutes
+
+- 15:26 Jason plugged A2 (`E9D119818C2ADDD2`) and L1 (`5F4293C74E3358D8`) in, each on its
+  instrument's rear HP-IB socket; A1 stayed on USB, parked, its cabling unknown, and was
+  read by USB alone (`++t status`, bus off). Both on 0.4.6, parked.
+- 15:33 Claimed HP3325B and HP5370B. A2 at GPIB 17: `ID?` answered `HP3325B`. L1 at GPIB 3:
+  no reading within 5 s (no signal yet), one timeout.
+- 15:34 `examples/fun_numbers.py --once` (the 5316B left out: a counter is now used only when
+  its port is named): 15 of 15 read, the first as 9.99999999999E+62 ("no measurement",
+  now dropped as in `three_instruments.py`).
+- 15:35-15:45 `--minutes 10`: 300 numbers, 2 s each; the 5370B read 299 (the first again
+  "no measurement"); median -0.035 ppm from the 3325B (11-19: -0.03). Each number's
+  median from -0.038 to -0.010 ppm but 123,456.789 Hz: +0.25 ppm, from -0.15 to +0.49
+  (the slowest edges at the 5370B's trigger). The record:
+  `results/2026-11-21/fun_numbers_10min.txt`.
+- After: A2 11875 bytes out, 5679 in, 0 timeouts; L1 1918 out, 7560 in, the one timeout
+  of 15:33. The 3325B at 1 mVpp, both instruments on their front panels.
+
+## 2026-11-21 15:49:18  `flash` A2: PASS
+
+Record: `results/2026-11-21/154918_flash_A2.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.1
+- ok   A2 (E9D119818C2ADDD2) runs the new firmware
+
+## 2026-11-21 15:49:28  `flash` L1: PASS
+
+Record: `results/2026-11-21/154928_flash_L1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.3
+- ok   L1 (5F4293C74E3358D8) runs the new firmware
+
+## 2026-11-21 15:45-16:01  Windows programs under Wine on A2 and L1 (`firmware/test/wine/wine_bench.py`)
+
+The programs see A2 (the 3325B) as COM5 and L1 (the 5370B) as COM6, through `pty_tap.py`,
+which opens each by its `/dev/serial/by-id/` name; Wine itself, in its sandbox, sees no
+real serial port, and A1 was not opened.
+- 15:45 **On 0.4.6: 4 of 8.** KE5FX's QUERY and 5370.EXE with `++t compat 0` got nothing
+  (its library reads "version 0.4.6" as a Prologix older than 3.12c and never sends
+  `++read`: the bytes match the simulation's); QUERY with `++t compat 1` answered `HP3325B`.
+  EZGPIB on COM5 alone: `ID?` `HP3325B`, `IFR` `FR01618033.989HZ`, as a newer Prologix
+  (`++mode 1`, `++read 10`); on COM6 alone, three 5370B readings within 0.03 ppm. With both
+  ports there EZGPIB took COM6 and sent COM5 nothing. Windows's Python 7 of 7: pyserial,
+  PyVISA on the 3325B, PyMeasure on the 5370B, five fun numbers within 0.041 ppm. Wine had
+  not made COM6 (its mount manager reads the Ports key before the harness writes it): the
+  link made by hand, as the key names it; `wine_check.py start_wine()` now writes the key,
+  then restarts the server.
+- 15:49 `run.py flash A2`, 15:49 `run.py flash L1`: 0.6.0, "GPiBridge rev A" and
+  "GPiBridge Lite rev A", parked.
+- 15:50 `fun_numbers.py --once` on 0.6.0: 14 of 15 (the first "no measurement"), -0.034 ppm,
+  no timeouts: `results/2026-11-21/fun_numbers_once_0.6.0.txt`.
+- 15:53 **On 0.6.0: 8 of 8.** KE5FX's QUERY, TALK and 5370.EXE with `++t compat 0` (5370.EXE: 9
+  readings in 12 s, -0.033 ppm); EZGPIB both scripts, now read as from an older Prologix
+  (`++auto 1`, `++auto 0`), which only 0.6.0 answers; with both ports there it again took
+  COM6 alone; Windows's Python 7 of 7 (worst 0.039 ppm). `++t compat 1` raised DSR and DCD
+  on A2's port, as designed, and they stayed up after `++t compat 0` until the next plug-in.
+- 15:55 This repository's tools and examples by Windows's Python (`repo`): 7 of 7:
+  `gpib_report.py` on each adapter, `gpibridge.py status` and `ask`, `hp_3325b.py`,
+  `hp_5370b.py`, `fun_numbers.py --once`. Under Wine pyserial lists no ports; each was
+  given its `COMn`. `gpib_report.py` now says "N the same as the first, M different" (a
+  counter's readings differ).
+- 15:57 `wine_check.py` against the simulated board after the harness's changes: 15 of 15.
+- 15:58-16:01 The whole `wine_bench.py` again, final code: **15 of 15** (5370.EXE: 14
+  readings). Both boards parked by it: settings to the firmware's defaults, compat 0,
+  `++t autostart 0`, address 1, bus off. A2 4299 bytes out, 0 timeouts; L1 3786 out, 87
+  "timeouts" and 6 `no_listener`: most of the timeouts are 5370B answers read to an EOI it
+  never sends (`REVB.md` 2.17), the rest and the `no_listener` EZGPIB's 3325B script sent
+  to L1's bus, where nothing answers at 17. The 3325B at 1 mVpp, both instruments on their front panels; claims
+  released. A1: `bytes_out` 0, never on the bus.

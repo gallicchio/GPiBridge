@@ -1,15 +1,28 @@
 # GPiBridge firmware
 
-Version 0.4.2, for rev A of GPiBridge and GPiBridge Lite: one image runs both. C on the
+Version 0.6.0, for every GPiBridge and GPiBridge Lite, rev A, rev B and the boards to
+come: one image runs them all, and decides at every start which it is on
+(`BOARD_ID.md`, the contract every board keeps). C on the
 Pico SDK 2.1.1 and TinyUSB. It builds and passes its host tests, and the bring-up's
 steps and lab-instrument-control's HP 33120A driver run against it on a simulated board
-(`test/sim_board`). On 2026-11-16 it ran on the first real board, A1 (a GPiBridge), and
-passed stage 1 and the failsafe test; nothing has been on a GPIB bus yet.
-`test/sim_board` does not run `main.c` (USB, flash, watchdog): the two bugs A1 found on
-its first morning were both there (`../bringup/REVB.md` 2.8, 2.9).
+(`test/sim_board`). Since 2026-11-16 it has run on rev A's three boards, and driven the
+six instruments in `../README.md`. 0.5.0 (2026-11-20) adds the USBTMC interface, which
+has run on board A1 with the bus off and not yet with an instrument
+(`../COMPATIBILITY.md`). 0.6.0 (2026-11-21) reads rev B's ID and rails, and checks
+rev B's transceiver supply before it drives them; on rev A it does what 0.5.0 did.
+`test/sim_board` does not run `main.c` or `usbtmc_usb.c` (USB, flash, watchdog): the two
+bugs A1 found on its first morning were both there (`../bringup/REVB.md` 2.8, 2.9), and
+so were the two things USBTMC's hosts taught (2.16).
 
 **Which board.** `hal_init()` reads DC (GPIO19) once, before it drives anything. R21
-holds it high on GPiBridge (10 k to 3.3 V) and low on the Lite (1 k to ground). On
+holds it high on GPiBridge (10 k to 3.3 V) and low on the Lite (1 k to ground). From
+rev B a divider on GP29 says the revision (`board_id.c`; rev A has nothing there, and
+the pin follows the pad's own pull), and GP26-28 carry the board's rails, which
+`++t status`, `++t info` and `++t selftest` report (`vbus_mv`, `bus5v_mv`, `v1v1_mv`).
+A board whose GP29 value this image does not know runs as the board R21 names and says
+`rev ?`; a board whose R21 is missing, or contradicted by a known GP29, stays off the
+bus. On rev B GPiBridge the firmware also waits for the transceivers' 5 V before it
+drives them, and lets go at once if it goes (`BOARD_ID.md`). On
 GPiBridge the pin layer drives the transceivers' terminal pins and their TE, DC and PE;
 on the Lite it drives the bus itself, open-drain: a line is asserted by enabling the
 pin's output, whose value the pad holds low (OUTOVER), and released by making it an
@@ -50,6 +63,12 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
 - **`++t console 1`** adds a second serial port, "GPiBridge console". It carries JSON
   lines out, and takes `status`, `power on`, `power off`, `reboot` and `bootsel` in. The
   setting is saved, and the adapter reconnects with the new set of interfaces.
+- **`++t usbtmc 1`** adds a USB test-and-measurement interface (USBTMC, USB488),
+  "GPiBridge USBTMC", after the others (interface 3, or 5 with the console), the same
+  way; **`++t usbtmc 2`** puts it first, as interface 0, for host software that looks
+  nowhere else, and the serial port is then interface 1. It is the instrument at
+  `++addr`, as a VISA or Linux's `usbtmc` driver sees a USB instrument:
+  `../HANDBOOK.md` §2, `../COMPATIBILITY.md`.
 - **The UART** (J4, 115200 baud) always carries the same JSON lines, from the first one.
 - **The USB serial number** is the RP2354A's unique ID.
 - **Windows** binds its built-in drivers by itself: usbser to the serial ports, and
@@ -65,11 +84,13 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
 | `src/bringup.c` | the board as sixteen wires: `++t raw`, `++t lines`, `++t selftest` (`bringup.h` says what each does) |
 | `src/capture.c`, `src/capture_rp2350.c` | the bus capture: core 1 records every change of the 16 bus lines and the direction pins (83 ns timestamps); `capture.c` writes it as a VCD |
 | `src/prologix.c` | the "++" command set, escaping, the read and write loops |
+| `src/usbtmc.c` | USBTMC and USB488 over `gpib.c`: messages out and in, TermChar, clear, trigger, the status byte, SRQ, and "++" lines for the adapter itself. No USB stack in it (`usbtmc.h` says how it is fed), so the host tests run it |
+| `src/usbtmc_usb.c` | that on TinyUSB: the interface's endpoints and control requests, as a class driver of our own |
 | `src/gpib.c` | IEEE-488.1: source and acceptor handshakes, addressing, IFC, REN, serial poll; every wait has a timeout |
 | `src/gpib_hal.h` | the bus as the engine sees it: lines asserted or released, whatever the wire's polarity |
 | `src/hal_rp2350.c` | that interface on the board: GPIOs, transceiver directions, the 5 V switch |
 | `src/board_pins.h` | which GPIO is which. **Generated** from `../gen/pins.py` by `../gen/firmware_pins.py`: edit those |
-| `src/usb_descriptors.c`, `src/tusb_config.h` | the USB device: one or two serial ports, the reset interface, the Microsoft OS 2.0 descriptors |
+| `src/usb_descriptors.c`, `src/tusb_config.h` | the USB device: one or two serial ports, the reset interface, the USBTMC interface, the Microsoft OS 2.0 descriptors |
 | `boards/gpibridge.h` | the board for the SDK: RP2354A (RP2350A with 2 MB flash in the package), UART0 on GPIO16/17 |
 | `test/` | the host tests, the simulated instrument, the wire model, and `sim_board` |
 
@@ -88,13 +109,26 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
   which as a listening device transmits NRFD, NDAC and SRQ, never sees a low terminal
   pin while it has power.
 - **Every wait ends.** A handshake wait gives up after `++read_tmo_ms` when reading
-  (500 ms by default) and after 1 s when writing. It counts the timeout and leaves the
-  bus idle. A 2 s watchdog catches anything else.
+  (500 ms by default) and after 10 s when writing (NI-488.2's default; 1 s until 0.4.3).
+  It counts the timeout and leaves the bus idle. A 2 s watchdog catches anything else.
+  (A USBTMC read that waits for an answer's first byte is not in a wait: it looks once
+  each turn of the main loop, for as long as the host keeps the request open.)
 - **Never stuck in a bad image.** Three watchdog timeouts in a row restart in the ROM
   bootloader. A run of 10 s clears the count. Only a timeout counts
   (`watchdog_enable_caused_reboot()`): on the RP2350 `watchdog_caused_reboot()` is also true
   after a deliberate reboot, and three of those sent A1 to BOOTSEL on its first day.
-  `++t crash` tests it; `bringup/run.py failsafe` runs the test.
+  `++t crash` tests it; `bringup/run.py failsafe` runs the test. From 0.5.0 the watchdog
+  starts before USB does, so a start that hangs in there is caught too.
+- **Never out of reach over USB.** With the USBTMC interface on, a start that the host
+  has not configured after 8 s is followed by one without it (a watchdog scratch register
+  carries the word; `++t status` then says `"usbtmc":"fallback"`). `++t usbtmc fault`
+  tests it: one start with an interface the firmware refuses, as a descriptor mistake
+  would. On A1 the board was back 9.1 s later, in either layout.
+- **One front end on the bus at a time.** The serial port's "++" layer and USBTMC both
+  run from the main loop, one after the other. While either is in the middle of a message
+  (the instrument addressed, more to come) the other's input waits in its USB buffer; a
+  message that stops half-way for 10 s is given up. A USBTMC read that only waits lets go
+  for the serial port and takes the talker up again.
 - **Core 1 starts at boot**, asleep, so that `flash_safe_execute()` can lock it out:
   without that the SDK refuses every settings write (`PICO_ERROR_NOT_PERMITTED`), and until
   0.4.1 a setting was saved only after a capture had started core 1. `++t status` counts
@@ -111,7 +145,7 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
 
 ## The tests (`make -C test`)
 
-- **`test_prologix`** (70 checks): what a host program types on the GPIB port, through
+- **`test_prologix`** (96 checks): what a host program types on the GPIB port, through
   `prologix.c` and `gpib.c`, against `sim_bus.c`. That is a simulated HP 33120A at
   address 10, doing both handshakes, `*IDN?`, `VOLT?`, `ECHO?`, SDC, GET, GTL and serial
   poll. It covers:
@@ -128,6 +162,25 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
   - SRQ and the poll that releases it;
   - another controller on the bus: it stands back, and `++t power 2`;
   - `++t info`, `identify`, `autostart`, `lines`, `raw`, `selftest`.
+- **`test_usbtmc`** (280 checks): `usbtmc.c` and `gpib.c` against the same simulated
+  instrument, the test playing the USB host: it cuts messages into Bulk-OUT packets with
+  their headers, asks for answers, takes the Bulk-IN transfers apart and sends the class
+  requests. It covers:
+  - a message of several packets, one in two transfers (EOI only at its end), a binary
+    block of every byte value, an answer in pieces (the bus held between them);
+  - TermChar; an instrument without EOI; one that answers 3 s late (no timeout counted);
+  - nobody at the address, an abort of Bulk-IN and of Bulk-OUT, a new message that ends
+    a waiting read, an abort that arrives in the middle of a read;
+  - the status byte by serial poll, and the last one read when a poll would cut a message;
+  - SRQ: polled, passed on, kept for the next READ_STATUS_BYTE; somebody else's SRQ;
+  - trigger, clear, REN, go to local, local lockout, the capabilities;
+  - the bus off: an empty answer at once, nothing hangs;
+  - "++" lines for the adapter, a '+' that is the instrument's, headers that make no sense,
+    a USB reset in the middle of a message.
+
+  Then it runs all of it four more times, each with a mistake built into `usbtmc.c` on
+  purpose (no EOI on a message's end; the wrong tag on an answer; an answer's end never
+  said; a service request not passed on), and each must be caught.
 - **`test_wire`**: the board's real pin layer too (`hal_rp2350.c`, with the SDK's GPIO
   calls stubbed in `test/stubs/`). The other end is a model of the SN75160B and SN75161B
   from their datasheets' function tables, with the board's pull resistors. After every
@@ -162,6 +215,11 @@ One USB device, 1209:0001 (pid.codes' test PID until it has its own), asking for
   `sigrok-cli` (`apt install sigrok-cli`, or `$SIGROK_CLI`), and says "skipped" without
   it.
 
+- **`compat_check.py`**: other people's Prologix libraries (PyVISA with pyvisa-py,
+  PyMeasure, prologix-gpib-async) drive `sim_board` with nothing of ours in between: 29
+  checks on each board. `make compat-venv` once puts the libraries in `test/.venv`;
+  without them it says SKIPPED.
+
 - **`sim_board`**: not a test but a board that is not there. The same sources behind a
   pseudo-terminal, with the wire model below them, so that anything that talks to an
   adapter can be run against the firmware: `tools/gpibridge.py --port`, the bring-up's
@@ -180,6 +238,8 @@ protocol or the pin layer.
   NDAC adjacent.
 - **Device mode** (`++mode 0`, `++lon`, `++status`): being an instrument, not the
   controller.
-- **A USBTMC/USB488 interface.**
+- **USBTMC with an instrument, and with a vendor's VISA.** 0.5.0's interface has run with
+  the bus off only, and on Linux only (`../COMPATIBILITY.md` has the plan). Not written:
+  more than one address at a time; vendor-specific messages.
 - **A/B images** with "try before you buy".
 - **The plan's longer console command list** (`../PLAN.md` §3).

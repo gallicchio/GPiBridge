@@ -89,10 +89,21 @@ class Ctx:
         for serial, d in A.gpibridges().items():
             if not d['gpib']:
                 continue
+            # The USB product string says GPiBridge or the Lite; the revision the board says
+            # itself (firmware 0.6.0, ++t info), and step_bare records it.  Until then a board
+            # seen for the first time is taken for rev A, as every board before rev B was.
             kind = 'GPiBridge Lite rev A' if 'Lite' in d['product'] else 'GPiBridge rev A'
             label = self._known(serial, kind)
+            kind = self.state['boards'][serial].get('kind', kind)
             out[label] = {'serial': serial, 'port': d['gpib'], 'kind': kind, 'console': d['console']}
         return out
+
+    def set_kind(self, serial, kind):
+        """What the board says it is (++t info's "board"), once it has said so."""
+        b = self.state['boards'].get(serial)
+        if b is not None and kind and 'unknown' not in kind and b.get('kind') != kind:
+            b['kind'] = kind
+            self.write_state()
 
     def _known(self, serial, kind, label=None):
         """The label of this serial number; a board seen for the first time gets the next
@@ -214,6 +225,13 @@ def step_bare(ctx, label=None):
                   f'GPiBridge ... version {E.VERSION}')
         rec.check('the firmware read the board it is on (R21 on DC)', ('Lite' in ver) == lite, ver, b['kind'])
         info = rec['info'] = a.json('++t info')
+        # which board, by R21 and (rev B on) GP29: firmware 0.6.0 says so itself
+        if 'rev' in info:
+            rec['board_name'] = info['board']
+            rec.check('the board named itself (R21 on DC, and the ID on GP29 from rev B)',
+                      'unknown' not in info['board'] and info['rev'] != '?', info['board'],
+                      'GPiBridge or GPiBridge Lite, and a revision this firmware knows')
+            ctx.set_kind(b['serial'], info['board'])
         lo, hi = E.temp_raw_window()
         raw = info.get('temp_raw', 0)
         rec['rail_3v3_implied'] = round(E.rail_from_temp_raw(raw), 3) if raw else None
@@ -253,8 +271,22 @@ def step_bare(ctx, label=None):
         on = a.json('++t status')
         a.cmd('++t power 0')
         off = a.json('++t status')
-        rec.check('++t power 1, then 0', (on['bus'], off['bus']) == ('controller', 'off'), [on['bus'], off['bus']],
-                  ['controller', 'off'])
+        rec.check('++t power 1, then 0', (on['bus'], off['bus']) == ('controller', 'off'),
+                  [on['bus'], off['bus']] + ([on['refused']] if 'refused' in on else []), ['controller', 'off'])
+        # rev B on: the board reads its own rails (the scope's job on rev A, step `rails`)
+        if 'vbus_mv' in off:
+            rails = rec['rails_adc'] = {'bus_off': {k: off[k] for k in ('vbus_mv', 'bus5v_mv', 'v1v1_mv') if k in off},
+                                        'bus_on': {k: on[k] for k in ('vbus_mv', 'bus5v_mv', 'v1v1_mv') if k in on}}
+            for name, (key, lo, hi) in E.ADC_RAILS.items():
+                st_ = on if key == 'bus5v_mv' else off
+                if key not in st_:
+                    continue                       # (the Lite has no +5V_GPIB)
+                v = st_[key] / 1000
+                rec.check(f'{name}, read by the board itself' + (' with the bus on' if st_ is on else ''),
+                          lo <= v <= hi, v, f'{lo}..{hi} V')
+            if 'bus5v_mv' in off:
+                rec.check('+5V_GPIB gone with the bus off (Q1 opened)', off['bus5v_mv'] / 1000 < E.BUS5V_OFF_MAX,
+                          off['bus5v_mv'] / 1000, f'under {E.BUS5V_OFF_MAX} V')
 
         # nobody is there: a write must say so (and the red ERR LED lights for a second)
         a.cmd('++t power 1')
@@ -322,7 +354,10 @@ def self_test(a, rec, lite):
     done = lines[-1]
     trouble = []
     for d in lines[:-1]:
-        if lite:
+        if d['selftest'] == 'rails':                  # rev B on: the board's own rails, the 5 V off and on
+            if d.get('bad'):
+                trouble.append(f"the board's own rails: {d['bad']}")
+        elif lite:
             if d['selftest'] == 'float':
                 if hexmask(d['up']):
                     trouble.append(f"held low with nothing on the bus: {' '.join(A.names(hexmask(d['up'])))}")

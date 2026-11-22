@@ -86,6 +86,92 @@ clamped from the front (the instrument's own flange sits there), so the pull goe
 through the solder joints, as on every GPIB-to-USB adapter of this shape. Jack screws
 cannot be fitted: the flange's holes fall over the board's USB and UART circuits.
 
+## Rev B (GPIBRIDGE_REV=B)
+
+![GPiBridge rev B in its housing](../docs/images/revb_housing.png)
+
+Rev B's board (`REVB_SIZE.md`) lies between the plug's two lock screws, with parts on
+both sides and the USB-C standing up, so its housing is new: `housing_b.py`, run by
+`build.py` with `GPIBRIDGE_REV=B` in the environment. Rev A's files are not rewritten.
+Each board has its own base and lid:
+
+| part | |
+|---|---|
+| `out/revb_gpibridge_base.step`, `.stl` | GPiBridge's base: from the plane of the flange's back face to the board's top face |
+| `out/revb_gpibridge_lid.step`, `.stl` | GPiBridge's lid |
+| `out/revb_gpibridge_lite_base.step`, `.stl`, `out/revb_gpibridge_lite_lid.step`, `.stl` | the same for GPiBridge Lite |
+| `out/revb_CHECK.txt` | what the parts collide with (must be nothing) |
+
+**Outside: 52.9 x 21.1 mm, 10.5 mm from the flange's back face to the lid's top** (rev A:
+62.6 x 28.2, 11.0 from the flange). Against the plug's flange (54.7 x 15.3 mm) it is
+0.9 mm inside each end and 2.9 mm inside the bottom edge. It reaches 8.7 mm past the
+flange's top edge, the board's height above the flange plus a wall, and nothing toward
+the instrument: its front face is the flange's back face. The USB-C stands 1.0 mm out of
+the lid. The lock screws' heads sit in notches at the ends, their tops 0.4 mm under the
+USB-C's. Nothing else rises within 1.0 mm of the USB-C's mouth, neither the housing nor
+a part on either board. So a plug of any size seats, and so does a right-angle adapter
+turned any of its four ways: the check puts a 40 x 40 mm block on the mouth.
+
+**The base** bears on the flange's two ends, round the lock screws: pushing the adapter
+in, or tightening the screws, loads the flange, not the solder joints. Under the board it
+is solid wherever the back has no part. Each part on the back gets a pocket 0.3 mm round
+it, cut from the board's own 3D model, so a moved part moves its pocket. Its floor is
+0.8 mm. GPiBridge's two side-entry debug connectors (3.05 mm tall) stand in bays open
+toward the instrument, where the panel hides them, and closed at the sides. **The lid**
+clears the plug's pin tails by 0.3 mm. It has windows over the LEDs and over BOOT's two
+pads (the board's silkscreen names them through the windows). The Lite's two top-entry
+debug connectors sit in closed pockets under its top, which is 0.88 mm thick over them.
+A rib between the plug's two rows of pins presses the board onto the plug. The wall along
+the board's bottom edge, over the plug's body, is the lid's: it rests on the plug's
+standoff plate, where the base has no room. Engraved: the board's name.
+
+**The debug connectors (J3 SWD, J4 UART) are used with the case off** (Jason,
+2026-11-21). The housing has room for them but no opening for a cable: take the lid off
+(the Lite), or the base (GPiBridge, whose connectors are underneath).
+
+**The lip.** The joint between base and lid does not meet the board at its top face, where
+the transceivers' logic-side pads are 0.3 mm from the edge. The lid's wall wraps the
+board's edge and comes 1.0 mm down over a rim of the base under the board (0.1 mm apart).
+Along the joint, from outside to those pads, is about 4.2 mm, where it was 1.65 mm. The lip
+lies inside the wall's own 1.2 mm, so the outline is as it was. Over the plug's body,
+along the bottom edge, the lid's wall still stops on the body.
+
+**Screws.**
+- **Two lock screws, M3.5 x 0.6 x 12 mm under the head, with a knurled head about 7 mm
+  across and 4 mm tall**: GPIB's metric screw. They reach 4.1 mm into the instrument's
+  stud (the housing and the flange take 7.9 mm). Older US instruments use 6-32 UNC, also
+  about 3.5 mm; measure the studs before ordering screws (`bringup/REVB.md` 1.7).
+  `build.py`'s `params_b()` holds the size, length and head.
+  - **NorComp's flange holes are 3.2 mm. Open them to about 3.7 mm (a 3.7 mm or #27 drill)
+    before the plug goes in**, or an M3.5 or 6-32 screw will not pass. `revb_CHECK.txt`
+    reports the steel in the way: 4.3 mm3 for the two.
+  - Each bore has a 0.8 mm ring of 3.2 mm in the base, near the front. The thread cuts
+    through it once, and it then holds the screw in the housing when the adapter is out
+    of an instrument. A captive thumbscrew with an unthreaded neck turns freely in it.
+- **Two M2 x 6 thread-forming screws** hold the lid to the base, from the front, in the
+  housing's top corners above the flange. They have 5.0 mm of thread in the lid, and the
+  tip stops 0.6 mm short of the pilot hole's end.
+
+**Putting it together** (the plug is soldered last, as on rev A):
+1. JLCPCB fits every part except the plug.
+2. Open the plug's flange holes to 3.7 mm. Push its rear body through the base's opening
+   from the front, so the flange lies against the base's front face: the D's wide side
+   toward the board's top edge, contact 1 at the USB-C end.
+3. Lay the board into the base, the plug's 24 pins up through it, and press it down onto
+   the plug's standoff plate and the base. Solder the pins from the top.
+4. Put the lid on, and drive the two M2 screws in from the front.
+5. The lock screws go in through the lid's end notches, last.
+
+**Printing.** Both parts print without supports: the base on its front face, the lid on
+its top. On an FDM printer, the lid's head notches leave a 7.6 mm bridge over each one.
+The base's floor is 0.8 mm, JLC3DP MJF's minimum: on FDM print it with four 0.2 mm
+layers. Otherwise, as for rev A above.
+
+**Not checked:** the lock screws against a real instrument's studs (nobody has measured
+one).
+**Checked by geometry alone:** a real cable's plug. The check covers any plug whose
+overmold starts at the receptacle's mouth, as every one does.
+
 ## Fonts
 
 `fonts/DejaVuSans-Bold.ttf` is DejaVu Sans Bold (Bitstream Vera licence, in

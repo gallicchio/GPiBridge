@@ -9,7 +9,7 @@ extern int sim_addr;
 extern bool sim_present;
 extern uint8_t sim_status;
 extern char sim_last_message[256];
-extern int sim_sdc_count, sim_get_count, sim_gtl_count;
+extern int sim_sdc_count, sim_get_count, sim_gtl_count, sim_llo_count;
 extern bool sim_srq;                    /* it holds SRQ asserted until it is serial-polled */
 extern unsigned long sim_bytes_in, sim_sum_in;   /* every data byte it took, and their sum */
 extern bool sim_last_eoi;               /* its last message ended with EOI */
@@ -21,6 +21,10 @@ extern bool sim_endless;                /* addressed to talk, it never stops and
 extern uint64_t sim_busy_us;            /* after a message's first byte it holds NRFD this long (the
                                            bench's 33120A, going from local to remote, held it over
                                            1 s, 2026-11-18) */
+
+extern bool sim_no_eoi;                 /* its answers end without EOI (an HP 5370B) */
+extern uint64_t sim_answer_us;          /* it starts an answer this long after the query (a slow measurement) */
+extern void (*sim_on_idle)(void);       /* test_usbtmc: called while the engine waits on a line */
 
 void sim_reset(void);
 bool sim_ren(void);

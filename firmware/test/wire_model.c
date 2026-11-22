@@ -1,6 +1,8 @@
 /* wire_model.c: the board's wires on a PC.  See wire_model.h. */
 #include "wire_model.h"
+#include "hardware/adc.h"
 #include "hardware/gpio.h"
+#include <math.h>
 #include <stdio.h>
 
 bool oe[32], ov[32], ie[32];
@@ -11,7 +13,16 @@ bool far[L_COUNT];
 uint8_t far_data;
 bool bus_terminated = true;
 uint32_t fault_open;
-bool fault_no_5v, fault_5v_stuck, fault_no_r21;
+bool fault_no_5v, fault_5v_stuck, fault_no_r21, fault_5v_lost;
+char board_rev = 'A';
+double id_upper, id_lower;
+double pad_pull_ohms = 50e3;
+double vbus_v = 5.02, v1v1_v = 1.10, rail_3v3_v = 3.30;
+unsigned adc_error_every = 11;           /* (on by default: the firmware must drop them) */
+double bus5v_fall_us;
+uint64_t (*wire_clock)(void);
+static uint64_t bus5v_off_at;            /* when BUS_PWR_EN last went low */
+static bool adc_err;
 int fault_short_a = -1, fault_short_b = -1;
 
 const unsigned line_pin[L_COUNT] = {
@@ -41,7 +52,7 @@ bool mcu_level(unsigned pin)
 
 bool powered(void)
 {
-    if (!lite_board && fault_no_5v)
+    if (!lite_board && (fault_no_5v || fault_5v_lost))
         return false;
     if (!lite_board && fault_5v_stuck)
         return true;
@@ -173,7 +184,106 @@ void wire_check(const char *phase)
 int wire_breach_count(void)
 {
     return wire_found.contention + wire_found.backpower + wire_found.drive_high + wire_found.override
-           + wire_found.off_bus;
+           + wire_found.off_bus + wire_found.adc_buffer;
+}
+
+/* ---- the analog side ------------------------------------------------------ */
+void wire_ids(double upper, double lower)
+{
+    id_upper = upper;
+    id_lower = lower;
+}
+
+void wire_board(char rev)
+{
+    board_rev = rev;
+    if (rev == 'A')
+        wire_ids(0, 0);                  /* nothing on GP29 */
+    else if (lite_board)
+        wire_ids(4.7e3, 10e3);           /* R27 4.7 k from 3.3 V, R28 10 k to ground: 0.680 */
+    else
+        wire_ids(10e3, 4.7e3);           /* R27 10 k, R28 4.7 k: 0.320 */
+}
+
+double bus5v_v(void)
+{
+    if (lite_board)
+        return 0.0;
+    double on = vbus_v - 0.06;           /* Q1's drop at the transceivers' 100-200 mA */
+    if (powered())
+        return on;
+    if (bus5v_fall_us > 0 && wire_clock && bus5v_off_at && !fault_no_5v && !fault_5v_lost)
+        return on * exp(-(double)(wire_clock() - bus5v_off_at) / bus5v_fall_us);
+    return 0.0;
+}
+
+/* Millman's theorem over what is on the pin: its divider or series resistor, and the
+ * pad's own pull.  A pin with nothing on it at all floats: with its input buffer on
+ * and only the pull-down, at 2.2 V (RP2350-E9); otherwise somewhere in between. */
+double pin_volts(unsigned pin)
+{
+    double g = 0, i = 0;
+    bool rails = board_rev != 'A';
+#define SOURCE(v, r) do { g += 1.0 / (r); i += (v) / (r); } while (0)
+    if (pin == 29) {
+        if (id_upper > 0)
+            SOURCE(rail_3v3_v, id_upper);
+        if (id_lower > 0)
+            SOURCE(0.0, id_lower);
+    } else if (pin == 26 && rails) {
+        SOURCE(vbus_v, 100e3);           /* R22 */
+        SOURCE(0.0, 100e3);              /* R23 */
+    } else if (pin == 27 && rails && !lite_board) {
+        SOURCE(bus5v_v(), 100e3);        /* R24 */
+        SOURCE(0.0, 100e3);              /* R25 */
+    } else if (pin == 28 && rails) {
+        SOURCE(v1v1_v, 10e3);            /* R26 */
+    }
+    bool bare = g == 0;
+    if (pull[pin] > 0)
+        SOURCE(rail_3v3_v, pad_pull_ohms);
+    else if (pull[pin] < 0)
+        SOURCE(0.0, pad_pull_ohms);
+#undef SOURCE
+    if (bare && pull[pin] < 0 && ie[pin])
+        return 2.2;                      /* RP2350-E9 */
+    if (g == 0)
+        return 1.37;                     /* floating: anywhere at all */
+    return i / g;
+}
+
+/* ---- the Pico SDK ADC calls (stubs/hardware/adc.h) --------------------------- */
+static unsigned adc_input;
+static unsigned adc_dither;
+
+void adc_init(void) {}
+void adc_gpio_init(unsigned gpio)
+{
+    oe[gpio] = false;
+    pull[gpio] = 0;
+    ie[gpio] = false;
+    wire_changed();
+}
+void adc_select_input(unsigned input) { adc_input = input; }
+void adc_set_temp_sensor_enabled(bool enable) {}
+bool adc_failed(void) { return adc_err; }
+
+uint16_t adc_read(void)
+{
+    static unsigned conversions;
+    adc_err = adc_error_every && ++conversions % adc_error_every == 0;
+    if (adc_err)
+        return 4095;                     /* CS.ERR: "undefined" */
+    if (adc_input >= 4)
+        return 876;                      /* the temperature sensor: 27 C on 3.30 V */
+    unsigned pin = 26 + adc_input;
+    FILE *f = wire_report ? wire_report : stdout;
+    if (ie[pin] && wire_found.adc_buffer++ < 10)
+        fprintf(f, "ADC-BUFFER: GPIO%u read by the ADC with its input buffer on (RP2350-E9)\n", pin);
+    double code = pin_volts(pin) / rail_3v3_v * 4096.0;
+    int d = (int)(adc_dither++ % 7) - 3;     /* a few counts of noise and offset */
+    int c = (int)(code + 0.5) + d;
+    return (uint16_t)(c < 0 ? 0 : c > 4095 ? 4095 : c);
 }
 
 /* ---- the Pico SDK calls hal_rp2350.c makes (stubs/) ---------------------- */
@@ -191,6 +301,8 @@ void gpio_set_dir(unsigned pin, bool out)
 }
 void gpio_put(unsigned pin, bool value)
 {
+    if (pin == PIN_BUS_PWR_EN && ov[pin] && !value && wire_clock)
+        bus5v_off_at = wire_clock();     /* Q1 opens: the 5 V starts to fall */
     ov[pin] = value;
     wire_changed();
 }

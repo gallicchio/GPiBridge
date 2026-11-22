@@ -17,6 +17,8 @@
     python3 tools/gpibridge.py bootsel               reboot into the ROM's USB bootloader
     python3 tools/gpibridge.py flash FILE.uf2        bootsel, then load and run FILE.uf2 (picotool)
     python3 tools/gpibridge.py console-port on|off   the second serial port (JSON log); it reconnects
+    python3 tools/gpibridge.py usbtmc 0|1|2          the USB test-and-measurement interface: off; on, after
+                                                     the serial port; on, before it (interface 0); it reconnects
     python3 tools/gpibridge.py console               follow that log (Ctrl-C to stop)
 
 --serial S picks one adapter when several are plugged in.  --port DEVICE names its
@@ -41,31 +43,67 @@ try:
 except ImportError:
     sys.exit("gpibridge.py needs pyserial (pip install pyserial)")
 
-VID, PID = 0x1209, 0x0001
+# Every USB ID GPiBridge firmware carries: pid.codes' test PID for now.  An own PID, when
+# there is one, is added here, and boards still on older firmware are found as before.
+USB_IDS = [(0x1209, 0x0001)]
+VID, PID = USB_IDS[0]
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 GPIB_CHANNELS = ["DIO%d" % i for i in range(1, 9)] + ["EOI", "DAV", "NRFD", "NDAC", "IFC", "SRQ", "ATN", "REN"]
 
 
+def interface_number(location):
+    """The USB interface number at the end of a port's location ("1-6.3:1.2" -> 2), or None."""
+    m = re.search(r"[.:](\d+)$", location or "")
+    return int(m.group(1)) if m else None
+
+
+def answers_ver(device):
+    """Does this port answer ++ver as a GPiBridge's GPIB port does?  (The console port
+    answers with its help.)  Only when nothing else tells the two apart."""
+    try:
+        with serial.Serial(device, timeout=1) as s:
+            s.write(b"++ver\n")
+            return b"GPIB-USB" in s.readline()
+    except (OSError, serial.SerialException):
+        return False
+
+
 def ports(serial_number=None):
-    """{serial number: {"gpib": device, "console": device (if it is on)}}"""
-    found = {}
+    """{serial number: {"gpib": device, "console": device (if it is on)}}
+
+    By the interfaces' names ("GPiBridge GPIB", "GPiBridge console") where the system gives
+    them (Linux, macOS); else by interface number, the lower being the GPIB port in every
+    layout (with "++t usbtmc 2" it is interface 1, not 0); else by asking ++ver."""
+    boards = {}
     for p in list_ports.comports():
-        if p.vid != VID or p.pid != PID:
+        if (p.vid, p.pid) not in USB_IDS:
             continue
         if serial_number and p.serial_number != serial_number:
             continue
-        kind = "console" if "console" in (p.interface or "").lower() else "gpib"
-        if not p.interface:                       # no interface names: CDC 0 is the GPIB port
-            kind = "gpib" if p.location and p.location.endswith(".0") else "console"
-        found.setdefault(p.serial_number, {})[kind] = p.device
+        boards.setdefault(p.serial_number, []).append(p)
+    found = {}
+    for sn, ps in boards.items():
+        d = found.setdefault(sn, {})
+        if any(p.interface for p in ps):
+            for p in ps:
+                if p.interface:
+                    d["console" if "console" in p.interface.lower() else "gpib"] = p.device
+        elif len(ps) == 1:
+            d["gpib"] = ps[0].device
+        elif all(interface_number(p.location) is not None for p in ps):
+            ps = sorted(ps, key=lambda p: interface_number(p.location))
+            d["gpib"], d["console"] = ps[0].device, ps[-1].device
+        else:
+            for p in ps:
+                d["gpib" if answers_ver(p.device) else "console"] = p.device
     return found
 
 
 def one(serial_number=None):
     found = ports(serial_number)
     if not found:
-        sys.exit("no GPiBridge found (USB %04x:%04x)" % (VID, PID))
+        sys.exit("no GPiBridge found (USB %s)" % ", ".join("%04x:%04x" % i for i in USB_IDS))
     if len(found) > 1:
         sys.exit("several GPiBridges: pick one with --serial (%s)" % ", ".join(sorted(found)))
     return next(iter(found.items()))
@@ -168,7 +206,7 @@ def main(argv):
     if what == "list" and not port:
         found = ports(sn)
         if not found:
-            sys.exit("no GPiBridge found (USB %04x:%04x)" % (VID, PID))
+            sys.exit("no GPiBridge found (USB %s)" % ", ".join("%04x:%04x" % i for i in USB_IDS))
         for k, v in sorted(found.items()):
             print("%s  gpib %s  console %s" % (k, v.get("gpib", "?"), v.get("console", "off")))
         return 0
@@ -206,6 +244,11 @@ def main(argv):
             tool = shutil.which("picotool") or (built[-1] if built else "picotool")
             time.sleep(2)
             return subprocess.call([tool, "load", "-x", argv[1]])
+    elif what == "usbtmc":
+        print(Gpib(dev["gpib"]).ask("++t usbtmc %s" % argv[1] if len(argv) > 1 else "++t usbtmc"))
+        if len(argv) > 1:
+            time.sleep(3)                         # it reconnects with the new set of interfaces
+            print(json.dumps(ports(serial_number).get(serial_number, {})))
     elif what == "console-port":
         on = argv[1] in ("on", "1")
         print(Gpib(dev["gpib"]).ask("++t console %d" % on))

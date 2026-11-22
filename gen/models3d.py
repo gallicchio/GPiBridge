@@ -131,7 +131,31 @@ def gpib_plug():
     return "IEEE488_Plug_NorComp_111-024-113L001", s
 
 
+def usbc_vertical():
+    """HRO TYPE-C-31-D-06, standing (HRO's drawing, 2020-11-02; JLCPCB C2689964): a shell
+    8.94 x 3.16 mm, 6.40 mm tall from the seating plane, its mouth at the top; a plastic
+    base 4.30 deep with a lug at each end carrying a 0.40 mm peg about 0.42 mm long; four
+    shell legs 0.50 wide that reach 0.95 mm below the seating plane, at (+-2.40, +-2.15)."""
+    s = [prism(rounded_rect(0, 0, 8.94, 3.16, 1.55), 0.12, 6.40, STEEL),
+         prism(rounded_rect(0, 0, 8.34, 2.56, 1.25), 6.395, 6.41, BLACK),               # the mouth
+         box(-3.3, -0.3, 2.0, 3.3, 0.3, 6.40, WHITE),                                    # the tongue, seen in it
+         box(-3.6, -2.15, 0.0, 3.6, 2.15, 0.9, BLACK),                                   # the base
+         box(-4.2, -0.6, 0.0, -3.3, 0.6, 0.9, BLACK), box(3.3, -0.6, 0.0, 4.2, 0.6, 0.9, BLACK)]   # the lugs
+    for x in (-3.75, 3.75):
+        s.append(disc(x, 0.0, 0.2, -0.42, 0.0, BLACK))                                  # the pegs
+    for x in (-2.40, 2.40):
+        for y in (-2.15, 2.15):
+            s.append(box(x - 0.25, y - 0.15, -0.95, x + 0.25, y + 0.15, 1.6, STEEL))    # the shell's legs
+    for x in (-2.75, -1.25, -0.75, -0.25, 0.25, 0.75, 1.25, 2.75):
+        for y in (-0.85, 0.85):
+            s.append(box(x - 0.1, y - 0.4, 0.0, x + 0.1, y + 0.4, 0.1, TIN))           # SMD contacts
+    return "USB_C_Receptacle_HRO_TYPE-C-31-D-06_Vertical", s
+
+
 MODELS = [qfn60, usbc_hro, aota, gpib_plug]
+# rev B's, into a folder of their own (gen/models3d.py --revb; gen/library.py add_revb)
+MODELS_B = [usbc_vertical]
+OUT_B = os.path.join(ROOT, "hardware", "lib", "GPiBridgeB.3dshapes")
 
 
 # ---------------------------------------------------------------------------
@@ -194,14 +218,16 @@ for path, solids in jobs.items():
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
+    revb = "--revb" in sys.argv
+    out, models = (OUT_B, MODELS_B) if revb else (OUT, MODELS)
+    os.makedirs(out, exist_ok=True)
     jobs = {}
-    for fn in MODELS:
+    for fn in models:
         name, solids = fn()
-        with open(os.path.join(OUT, name + ".wrl"), "w") as f:
+        with open(os.path.join(out, name + ".wrl"), "w") as f:
             f.write(wrl(solids))
-        jobs[os.path.join(OUT, name + ".step")] = solids
-    tmp = os.path.join(ROOT, "build", "models3d_jobs.json")
+        jobs[os.path.join(out, name + ".step")] = solids
+    tmp = os.path.join(ROOT, "build", "models3d_jobs%s.json" % ("_b" if revb else ""))
     os.makedirs(os.path.dirname(tmp), exist_ok=True)
     json.dump(jobs, open(tmp, "w"))
     script = os.path.join(ROOT, "build", "models3d_freecad.py")

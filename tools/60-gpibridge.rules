@@ -13,9 +13,12 @@
 #   switches the GPIB transceivers off, so instruments drop back to local.
 # - ModemManager leaves the serial port alone (it can probe new ttyACM ports
 #   with "AT" commands, which would go to the instrument).
+# - with "++t usbtmc 1" the adapter is a USB test-and-measurement instrument too, and
+#   Linux's usbtmc driver gives it /dev/usbtmcN: yours to open.
 # The serial ports (/dev/ttyACM*) need the "dialout" group, as for any USB serial.
 SUBSYSTEM=="usb", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"
 # ModemManager must not probe the serial port: it would send AT commands to the instrument
 SUBSYSTEM=="tty", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", ENV{ID_MM_DEVICE_IGNORE}="1"
 ACTION=="add", SUBSYSTEM=="usb", ATTR{idVendor}=="1209", ATTR{idProduct}=="0001", TEST=="power/control", ATTR{power/control}="on"
 SUBSYSTEM=="usb", ATTRS{idVendor}=="2e8a", ATTRS{idProduct}=="000f", MODE="0660", TAG+="uaccess"
+SUBSYSTEM=="usbmisc", KERNEL=="usbtmc*", ATTRS{idVendor}=="1209", ATTRS{idProduct}=="0001", MODE="0660", TAG+="uaccess"

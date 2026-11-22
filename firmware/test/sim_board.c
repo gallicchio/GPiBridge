@@ -8,10 +8,14 @@
  * and lab-instrument-control's own Link and drivers can be run, before any
  * board exists, against the code the board will run.
  *
- *   sim_board [lite] [--link PATH] [--serial NAME] [--instrument]
- *             [--bus FILE --slot N] [--fault WHAT] [--manual]
+ *   sim_board [lite] [--rev A|B] [--ids UPPER,LOWER] [--link PATH] [--serial NAME]
+ *             [--instrument] [--bus FILE --slot N] [--fault WHAT] [--manual]
  *
  *   lite            GPiBridge Lite (R21 pulls DC down)
+ *   --rev B         rev B: GP29 names the board, GP26-28 carry its rails (BOARD_ID.md);
+ *                   rev A (the default) has nothing on them
+ *   --ids U,L       GP29's divider in ohms, from 3.3 V and to ground (0: not fitted), for
+ *                   a board this firmware does not know yet; implies the rails of rev B
  *   --link PATH     a symbolic link to the pseudo-terminal, a name to open
  *   --serial NAME   the USB serial number it reports (++t info)
  *   --instrument    the simulated HP 33120A (sim_bus.c) on its plug, address 10
@@ -20,7 +24,9 @@
  *                   joined by a GPIB cable do
  *   --fault WHAT    a board fault: no5v, stuck5v, open=LINE, short=LINE,LINE,
  *                   turned (the plug soldered in turned round), no_r21 (R21 missing:
- *                   DC follows the pad's pull)
+ *                   DC follows the pad's pull); and the rails, which rev B reads:
+ *                   vbus=VOLTS, v1v1=VOLTS, drop5v=SECONDS (the 5 V goes away that long
+ *                   after the bus first comes on), id_open (GP29's lower resistor open)
  *   --manual        start as after "++t autostart 0": off the bus
  *
  * It prints one JSON line with the pseudo-terminal's name when it is ready,
@@ -201,8 +207,24 @@ static void exchange(void)
 
 static bool faulty;                      /* a fault is planted: the pin rules are a good board's */
 
+/* --fault drop5v=S: the 5 V goes away that long after the bus first came on, whatever the
+ * firmware is doing then (in the middle of a transfer too: this runs at every pin change) */
+static double drop5v_after = -1;
+static uint64_t first_on_us;
+static void drop5v_tick(void)
+{
+    if (drop5v_after < 0 || fault_5v_lost)
+        return;
+    uint64_t t = time_us_64();
+    if (!first_on_us && mcu_level(PIN_BUS_PWR_EN))
+        first_on_us = t;
+    if (first_on_us && t - first_on_us > (uint64_t)(drop5v_after * 1e6))
+        fault_5v_lost = true;
+}
+
 void wire_changed(void)
 {
+    drop5v_tick();
     exchange();
     if (!faulty) {
         wire_check("sim_board");
@@ -244,12 +266,7 @@ static void uart(const char *json)
     fprintf(stderr, "%s\n", json);
     fflush(stderr);
 }
-static const char *board_name(void)
-{
-    if (!hal_board_known())
-        return "unknown (R21 not read) " GPIBRIDGE_BOARD;   /* REVB.md 1.8 */
-    return hal_lite() ? "GPiBridge Lite " GPIBRIDGE_BOARD : "GPiBridge " GPIBRIDGE_BOARD;
-}
+static const char *board_name(void) { return hal_board_name(); }
 static const char *capture_name(void) { return (const char *[]){"idle", "running", "full", "stopped"}[cap]; }
 
 static void status_extra(char *json, size_t n)
@@ -283,7 +300,7 @@ static void capture_command(const char *what)
         if (cap == C_RUNNING)
             cap = C_STOPPED;
     } else if (!strcmp(what, "dump")) {
-        char who[64];
+        char who[112];
         if (cap == C_RUNNING)
             cap = C_STOPPED;
         snprintf(who, sizeof who, "%s, firmware %s (simulated)", board_name(), GPIBRIDGE_VERSION);
@@ -314,7 +331,7 @@ static const prologix_io io = {
 /* main() up to the host configuring the device (tud_mount_cb) */
 static void start(void)
 {
-    char j[160];
+    char j[240];
     prologix_init(&io, have_saved ? &saved : NULL);
     if (manual && !have_saved)
         prologix_cfg.manual_start = true;
@@ -326,11 +343,29 @@ static void start(void)
         uart("{\"event\":\"usb\",\"configured\":true,\"bus_power\":\"waits for ++t power 1\"}");
         return;
     }
-    if (gpib_start(false))
+    if (gpib_start(false)) {
         uart("{\"event\":\"bus_power\",\"on\":true}");
-    else
-        uart("{\"event\":\"bus\",\"error\":\"another controller holds ATN, REN or IFC: staying off the bus "
-             "(++t power 2 takes it regardless)\"}");
+    } else {
+        snprintf(j, sizeof j, "{\"event\":\"bus\",\"error\":\"%s\",\"bus5v_mv\":%d}",
+                 gpib_refusal() ? gpib_refusal() : "?", hal_bus5v_mv());
+        uart(j);
+    }
+}
+
+/* the firmware's watch on the 5 V between transfers, as main.c's loop has it: every 10 ms */
+static void supply(void)
+{
+    static uint64_t next;
+    uint64_t t = time_us_64();
+    if (t < next)
+        return;
+    next = t + 10000;
+    if (gpib_watch()) {
+        char j[200];
+        snprintf(j, sizeof j, "{\"event\":\"bus\",\"error\":\"%s\",\"bus5v_mv\":%d}", gpib_refusal(),
+                 hal_bus5v_mv());
+        uart(j);
+    }
 }
 
 static int line_bit(const char *name)
@@ -365,10 +400,21 @@ static void bye(int sig)
 int main(int argc, char **argv)
 {
     const char *bus_path = NULL;
+    char rev = 'A';
+    bool ids = false, id_open = false;
+    double ids_upper = 0, ids_lower = 0;
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i], *v = i + 1 < argc ? argv[i + 1] : "";
         if (!strcmp(a, "lite")) {
             lite_board = true;
+        } else if (!strcmp(a, "--rev")) {
+            rev = v[0], i++;
+        } else if (!strcmp(a, "--ids")) {
+            if (sscanf(v, "%lf,%lf", &ids_upper, &ids_lower) != 2) {
+                fprintf(stderr, "sim_board: --ids UPPER,LOWER (ohms)\n");
+                return 2;
+            }
+            ids = true, i++;
         } else if (!strcmp(a, "--instrument")) {
             instrument = true;
         } else if (!strcmp(a, "--manual")) {
@@ -393,6 +439,14 @@ int main(int argc, char **argv)
                 turned = true;
             } else if (!strcmp(f, "no_r21")) {
                 fault_no_r21 = true;
+            } else if (!strncmp(f, "vbus=", 5)) {
+                vbus_v = atof(f + 5);
+            } else if (!strncmp(f, "v1v1=", 5)) {
+                v1v1_v = atof(f + 5);
+            } else if (!strncmp(f, "drop5v=", 7)) {
+                drop5v_after = atof(f + 7);
+            } else if (!strcmp(f, "id_open")) {
+                id_open = true;
             } else if (!strncmp(f, "open=", 5)) {
                 fault_open |= 1u << bit_pin((unsigned)line_bit(f + 5));
             } else if (!strncmp(f, "short=", 6) && (comma = strchr(f, ','))) {
@@ -400,12 +454,13 @@ int main(int argc, char **argv)
                 fault_short_a = (int)bit_pin((unsigned)line_bit(f + 6));
                 fault_short_b = (int)bit_pin((unsigned)line_bit(comma + 1));
             } else {
-                fprintf(stderr, "sim_board: --fault no5v | stuck5v | turned | no_r21 | open=LINE | short=LINE,LINE\n");
+                fprintf(stderr, "sim_board: --fault no5v | stuck5v | turned | no_r21 | open=LINE | short=LINE,LINE | "
+                                "vbus=V | v1v1=V | drop5v=S | id_open\n");
                 return 2;
             }
         } else {
-            fprintf(stderr, "usage: sim_board [lite] [--link PATH] [--serial NAME] [--instrument] "
-                            "[--bus FILE --slot N] [--fault WHAT] [--manual]\n");
+            fprintf(stderr, "usage: sim_board [lite] [--rev A|B] [--ids U,L] [--link PATH] [--serial NAME] "
+                            "[--instrument] [--bus FILE --slot N] [--fault WHAT] [--manual]\n");
             return 2;
         }
     }
@@ -422,7 +477,13 @@ int main(int argc, char **argv)
         }
         bus->fights[slot] = bus->breaches[slot] = 0;
     }
+    wire_board(ids ? 'B' : rev);         /* (the rails and their dividers are rev B's on any board with an ID) */
+    if (ids)
+        wire_ids(ids_upper, ids_lower);
+    if (id_open)
+        wire_ids(id_upper, 0);
     t0_us = clock_us();
+    wire_clock = time_us_64;
     wire_report = stderr;
     for (unsigned p = 0; p < 32; p++)
         pull[p] = -1;                    /* the pads after reset: pull-downs */
@@ -471,5 +532,6 @@ int main(int argc, char **argv)
                 prologix_input(buf, (size_t)n);
         }
         wire_changed();                  /* the others move the bus while we wait */
+        supply();
     }
 }

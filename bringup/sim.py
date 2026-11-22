@@ -7,6 +7,9 @@ there, joined by one simulated GPIB cable.  `make -C firmware/test` builds sim_b
 
 A board may carry the simulated HP 33120A on its plug (instrument=True) and planted
 faults (faults=['open=DAV'], ['short=DAV,NRFD'], ['no5v'], ['stuck5v'], ['turned']).
+rev='B' makes it a rev B board, which names itself on GP29 and reads its own rails
+(faults 'vbus=4.0', 'v1v1=0.9', 'drop5v=SECONDS', 'id_open'); ids=(upper, lower) fits
+any other GP29 divider, in ohms: a board newer than the firmware (firmware/BOARD_ID.md).
 cabled=False keeps a board off the shared cable, alone on its own bus.
 """
 import json
@@ -35,9 +38,14 @@ class SimBench:
         for slot, b in enumerate(boards):
             self.add(slot, **b)
 
-    def add(self, slot, label, lite=False, instrument=False, faults=(), manual=False, cabled=True):
+    def add(self, slot, label, lite=False, instrument=False, faults=(), manual=False, cabled=True, rev=None,
+            ids=None):
         link = self.tmp / f'port_{label}'
         cmd = [str(SIM_BOARD)] + (['lite'] if lite else []) + ['--link', str(link), '--serial', f'SIM{label}']
+        if rev:
+            cmd += ['--rev', rev]
+        if ids:
+            cmd += ['--ids', f'{ids[0]},{ids[1]}']
         if cabled:
             cmd += ['--bus', str(self.bus), '--slot', str(slot)]
         if instrument:

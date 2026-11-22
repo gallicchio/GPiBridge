@@ -2390,3 +2390,339 @@ revB of the light board significantly smaller. You might even consider having th
 out the back instead of the side of that would put the footprint closer to that of a "real"
 GPIB cables. You should have kicad in $HOME/.local/bin. As usual, log this prompt and your
 reply in CLAUDE_CODE_CHAT.md.
+
+## Response 54 2026-11-21 01:40 Claude Fable 5.2
+
+**Rev B, as small as the parts allow: 42.7 x 18.45 mm, both boards, placed and routed**
+(`REVB_SIZE.md`, with pictures; rev A is 60.0 x 25.5 mm).
+- Between the two lock screws, nothing past the flange's ends or below it, 7.4 mm above it
+  (rev A: 9.85 mm above, 4.65 mm past the left end). Half rev A's area.
+- The USB-C stands up: the cable leaves straight out of the back.
+- Parts on both sides, four layers, 0402 LEDs, BOOT as two pads, no test points or screw
+  holes. The ADC reads VBUS, the 5 V and the 1.1 V; GP29 carries the board's ID.
+- Checked on each board: ERC 0; placement 0 problems; every net joined; KiCad's DRC
+  **1 item**, 0 unconnected, 0 parity; the plug's pattern; a second build byte for byte
+  the same.
+- **The one item:** the USB-C's locating peg has its hole under the plug. Whether the peg
+  reaches through the board is not known (the maker's drawing has not been read).
+- **Not done:** release package and JLCPCB's checks, silkscreen, housing, review, the
+  firmware's ADC code. JLCPCB's rules for the small vias, two-sided assembly and a panel
+  have not been read against it. Nothing is ready to order.
+- **The Lite is the same size, not smaller.** Its height is set by the RP2354A, its
+  regulator and the pins, as GPiBridge's corner is; one housing fits both. A Lite no
+  taller than the flange looks possible on a floorplan of its own (RP2354A beside the
+  pins, test pads for the debug connectors): worked through on paper only.
+- What sets GPiBridge's height is the two SOIC-20W transceivers. Along the panel, with
+  lock screws, 7.4 mm above the flange is about the least; about 4 mm without them.
+
+**Rev A is unchanged.** Both rev A boards rebuilt from this tree in a copy: schematics
+byte for byte as committed; tracks, vias and footprints (with UUIDs) the same. Two of my
+changes had broken that and are mended: rev B's footprints are now in a folder of their
+own, and two lines of the schematic's generator are back in order.
+
+**Committed** before the board work: 3fdeadd (README, the PyVISA and PyMeasure check).
+**Everything since is uncommitted**: rev B, firmware 0.5.0, `COMPATIBILITY.md`, the udev
+rule's new line here and in lab-instrument-control, the lessons in OpticsPCBs.
+
+**In emulation** (`make -C firmware/test`, run again tonight, all passing):
+- PyVISA, PyMeasure and prologix-gpib-async through their own Prologix support: 58 checks
+  of 58 on the simulated boards.
+- The "++" layer 96 checks; the USBTMC front end 280, and four planted faults caught;
+  sigrok's decoder 12 recordings of 12. `pytest bringup/`: 39 passed.
+- **EZGPIB and KE5FX's toolkit were not run.** They are Windows programs; this machine has
+  no Wine and no display for them. They are part A of the hardware plan.
+
+**USBTMC is in** (firmware 0.5.0; a side task of this session wrote and tested it on
+2026-11-20, and I have not repeated its runs on A1):
+- `++t usbtmc 1` adds a USB test-and-measurement interface beside the serial port; the
+  instrument at `++addr` appears as `USB0::0x1209::0x0001::<serial>::...::INSTR`.
+- On A1 with the bus off: Linux's `usbtmc` driver 15 checks of 15; python-usbtmc works.
+  **Not yet with an instrument, and not on Windows or macOS.**
+- pyvisa-py's USB backend only works with `++t usbtmc 2`, which puts USBTMC at interface
+  0 and moves the serial port to interface 1. That departs from "the serial port is
+  always interface 0": **yours to keep or drop.**
+- Off by default. If the host does not accept the interface, the adapter comes back
+  without it after 8 s.
+- A1 is on 0.5.0, parked (bus off, autostart 0, USBTMC off): read tonight. A2 and L1 are
+  on 0.4.6.
+
+**CTS.** No firmware can send it: USB's serial class has no CTS. What a program sees is
+made up by the PC's driver. Linux shows it on, always (measured on A1). For Windows the
+sources disagree, so the first step is to look:
+1. Run both programs on a Windows PC with `tools/gpib_report.py`, with `++t compat` 0
+   and 1 (it now also raises DSR and DCD, which the class can do). KE5FX's toolkit is
+   expected to work as it is.
+2. If EZGPIB does not find the adapter: the two-byte patch its users already apply for
+   Arduino adapters.
+3. If the program must stay untouched: a virtual port pair (com0com) and a short bridge.
+4. Not FTDI's protocol or IDs. A real USB-serial chip would give a real CTS and cost the
+   one-cable firmware update: not worth it for two programs.
+
+**The plan for hardware** is `COMPATIBILITY.md`: A Windows (20 to 40 minutes), B macOS,
+C Linux with an instrument, D beside a real Prologix.
+
+**Yours:**
+- Decide: `++t usbtmc 2`; the USB-C's peg; whether the Lite gets its own floorplan; the
+  right-angle plug in rev B or C, now that the flat board's size is known.
+- Say what A1 is cabled to, then `++t usbtmc 1` and
+  `python3 tools/usbtmc_check.py --address 10` try USBTMC with an instrument.
+- The udev rule has a new line for `/dev/usbtmcN`:
+  `sudo cp tools/60-gpibridge.rules /etc/udev/rules.d/ && sudo udevadm control --reload`.
+- Twenty minutes on a Windows PC (part A).
+- Say "commit" when you want this committed.
+
+## Prompt 55
+
+I have installed wine. Use it to test what you can. Then go all the way through the 3D print
+modeling and JLCPCB checks, silkscreen, housing, review, and the firmware's code for the new
+ADC pins, etc. If possible, make the firmware compatible with all versions by having the
+firmware itself perform run-time checks on boot. If I ever make a "product" or give these out
+to lots of people, I'll get a proper USB id, but it would be convenient if the firmware was
+always forward and backward compatible.
+
+## Response 55 2026-11-21 12:40 Claude Fable 5.2 (with Claude Opus 5.5 from 12:00)
+
+**All of it is done, checked and uncommitted.** Rev B (both boards) is placed, routed,
+silkscreened, released for JLCPCB, housed and reviewed; firmware 0.6.0 runs every board
+from one image; the Windows programs run under Wine. Details: `REVB_SIZE.md`,
+`COMPATIBILITY.md`, `firmware/BOARD_ID.md`, `enclosure/README.md` ("Rev B").
+
+**Found on the way, and mended before anything was ordered:**
+- **The vertical USB-C's footprint was wrong.** Its four shell legs are through-hole, 0.95 mm
+  long, in plated slots (HRO's drawing; JLCPCB's data has them too). The script that read
+  JLCPCB's land pattern knew only round drills, so I had drawn surface pads: the connector
+  would have stood on its legs with its contacts in the air. The script reads slots now,
+  and after the review the legs went into round 0.80 mm plated holes, the right peg into
+  a round hole (JLCPCB's slot rules).
+- **The layout review** found a via 0.01 mm from the crystal capacitor's pad, nine
+  capacitors under the RP2354A 0.05 mm from its exposed pad's vias, a release that counted
+  boards where JLCPCB counts panels, and smaller things: all fixed, and a new check,
+  `tools/via_in_pad.py`, measures every pad against every via hole (0 within 0.15 mm).
+- **The firmware review** found that the 5 V watch did not run during a bus transfer
+  (rev B could drive unpowered transceivers for seconds), and that USBTMC and the serial
+  port shared one address and one service-request state: fixed, each with a test that
+  fails without the fix.
+- **R18** is 4.7 k on GPiBridge rev B: the 0402 green LED is ten times as bright as the
+  yellow and red.
+
+**The boards (both 42.7 x 18.45 mm):** ERC 0; DRC 0 at every severity with schematic parity,
+3 findings excluded as reviewed (the USB-C's left holes under the plug's standoff plate,
+written by the generator with their reasons); via-in-pad 0; a second build byte for byte
+the same. Silkscreen: LED names, BOOT, pin 1s, contacts 1/12/24, name, revision, date and
+repository on top; UART, SWD and "the plug goes on this side" on the back. Rev A's boards
+and schematics still come out as committed (rebuilt in a copy and compared).
+
+**The release** (`mfg/release-revB/`, `mfg/release-lite-revB/`): every gate passes. Two-sided
+assembly is JLCPCB's Standard PCBA, whose smallest board is 70 x 70 mm, so: "Panel by
+JLCPCB", 2 x 3 boards; the smallest order is 5 panels (30 boards), 2 assembled (12 boards),
+about $238 (GPiBridge) and $161 (the Lite), estimates. **U3 (SN75161B) has no stock at
+JLCPCB** in any listing: global sourcing, consigned parts, or by hand.
+
+**The housing** (FreeCAD 1.1.4, now in `~/.local`): a base and a lid for each board,
+52.9 x 21.1 mm, 10.5 mm from the flange to the top (rev A: 62.6 x 28.2 x 11.0). It bears on
+the flange's ends, never reaches toward the instrument, and its check finds no overlap with
+any part, NorComp's plug model, the lock screws or a USB-C cable's overmold. The lock screws
+are M3.5 x 12 with knurled heads; **NorComp's 3.2 mm flange holes must be opened to 3.7 mm.**
+
+**Firmware 0.6.0:** at each start it reads R21 (GPiBridge or the Lite) and the GP29 divider
+(the revision; rev A's pin is bare, rev B's values and reserved ones for later revisions in
+`firmware/BOARD_ID.md`), then rev B's rails, which `++t status` and `++t info` show. A board
+it does not know runs as the family R21 names. It refuses or drops the bus without the 5 V.
+Settings keep their layout both ways (A1: 0.5.0 -> 0.6.0 -> 0.4.6 -> 0.6.0, all kept). The host
+tools find adapters from a list of USB IDs, so a PID of our own is one added line.
+`++ver` now reads "GPiBridge GPIB-USB controller, compatible with version 6.107, firmware
+0.6.0", and `++auto 1`/`0` address the instrument as the Prologix manual says. Tests:
+test_board 10996 checks, test_prologix 106, test_usbtmc 312 with 4 planted faults caught,
+test_wire 7 boards with no breach, sigrok 12/12, compat 58/58, `pytest bringup/` 73.
+A1 runs it, parked, the bus never switched on.
+
+**Wine** (`firmware/test/wine/`, `make -C firmware/test wine-check`, in a sandbox that
+refuses to run if any COM port reaches a real device; it never touched A1): 15 of 15 against
+0.6.0's simulation. KE5FX's toolkit works with or without `++t compat 1`; EZGPIB needs CTS
+and only CTS, and now works whichever way it reads; Windows Python with pyserial, PyVISA
+and PyMeasure works (the one miss is Wine's). Still needs Windows itself: what `usbser.sys`
+reports for CTS. A real Prologix beside it: whether it reads on `++auto 1`.
+
+**Yours:** the lab instruments' lock studs (M3.5 or 6-32) and the screw; opening the
+flange holes; U3's sourcing; whether the firmware should go back on the bus by itself
+when the 5 V returns; `++t usbtmc 2` (lab-instrument-control finds the port by `-if00`,
+which that layout moves); a test print of the housing; twenty minutes on a Windows PC;
+and "commit" when you want it committed.
+
+## Prompt 56
+
+I plugged in two GPiBridges (one Lite) to the 5370B and 3325B. Do the "fun numbers" demo for
+10 minutes. Then use these to debug the Windows interface and software through wine.
+
+## Response 56 2026-11-21 16:05 Claude Opus 5.5
+
+**Where things are:** A2 is on the 3325B and L1 on the 5370B. Both now run 0.6.0 and are
+parked, and the claims are released. A1 stayed parked on USB and never went on the bus.
+Nothing is for you to do at the bench.
+
+**The fun numbers, 10 minutes** (`examples/fun_numbers.py --minutes 10`, without the
+5316B, which isn't cabled): 300 numbers, 299 read by the 5370B. The one miss was the
+first, the 5370B's "no measurement" value, which the script now drops. Median -0.035 ppm
+from the 3325B (11-19: -0.03). The lowest, 123,456.789 Hz, scattered ±0.3 ppm, and the
+rest under 0.04 ppm. A2 had no timeouts in 11,875 bytes. The record is
+`bringup/results/2026-11-21/fun_numbers_10min.txt`.
+
+**Windows programs on the real adapters.** `firmware/test/wine/wine_bench.py` is new.
+Wine still sees no real serial port. A relay outside its sandbox opens A2 and L1 by
+their serial numbers and gives them to the programs as COM5 and COM6.
+
+| | 0.4.6 (as they came) | 0.6.0 |
+|---|---|---|
+| KE5FX QUERY, TALK, 5370.EXE, `++t compat 0` | no answer: it never sends `++read` | all work: 5370.EXE read 14 times in 12 s, -0.034 ppm |
+| KE5FX QUERY, `++t compat 1` | works | works |
+| EZGPIB on each instrument | works (reads as from a newer Prologix) | works (reads as from an older one, which only 0.6.0 answers) |
+| Windows Python: pyserial, PyVISA on the 3325B, PyMeasure on the 5370B | 7 of 7 | 7 of 7 |
+| this repository's `gpib_report.py`, `gpibridge.py`, examples | | 7 of 7 |
+
+The final run passed 15 of 15. The simulated check still passes 15 of 15 after the
+harness changes.
+
+**What it found:**
+- **0.6.0's changes are needed on real instruments, as the simulation said.** On 0.4.6,
+  KE5FX's toolkit failed without `++t compat 1`. EZGPIB chose the reading way that
+  only 0.6.0 answers.
+- **EZGPIB uses one adapter.** With two plugged in it took COM6, the higher number, and
+  sent COM5 nothing.
+- **The 5370B sends no EOI**, so every read of it that waits for EOI ends at the timeout,
+  and the firmware counts each as a timeout (L1 counted 87, every reading intact). Noted
+  in `bringup/REVB.md` 2.17 as a counter to split in a later firmware.
+- **Under Wine, pyserial lists no ports,** so automatic port-finding can only be tried on
+  Windows itself. The tools work when given `COMn`.
+- **Fixed in the harness:** Wine makes its COM links only when it starts, so a new COM6
+  was missing until the server restarted. The 5370B's report had been given COM5's modem
+  lines. `gpib_report.py` now words a counter's changing readings so they don't read as
+  faults.
+
+**Still unknown:** what Windows's own `usbser.sys` reports for CTS (Wine hands the port to
+Linux, which always reports CTS), and anything through USBTMC on Windows. Both need a
+Windows PC (`COMPATIBILITY.md` part A).
+
+Written into `COMPATIBILITY.md` ("On real adapters under Wine", and the rows), the Wine
+README, `AGENTS.md`, `examples/README.md`, `bringup/BRINGUP_LOG.md`, `bringup/REVB.md` 2.17
+and the lessons file. Nothing is committed.
+
+## Prompt 57
+
+For the 3D printed case on the smaller unit, is there a way to make it stick out less around
+the edges, where it might interfere with other cables? Would it be worth having the PCB be the
+"cheese" in a grilled cheese sandwich that sticks out a bit or at least goes all the way to the
+esge of the 3D printed "bread"? Are you sure thst there is enough room for thick USBC cables
+with thick plastic housing to plug in? Are there cheap 90 degree bends that can be plugged into
+the port sticking out of the back (in either orientation) so that the cable can goo off to the
+side and allow the instrument to be pushed back against a wall?
+
+## Response 57 2026-11-21 16:40 Claude Opus 5.5
+
+**Where rev B's housing sticks out** (both boards are the same size): only past the
+flange's top edge, by 8.70 mm. Of that, 7.36 mm is the board itself, whose height is set
+by the two transceivers' row; the wall and fit add 1.35 mm. The ends are inside the flange,
+because the lock screws are there, and so is the bottom edge, 2.86 mm in.
+
+**The sandwich: not worth it on this board.** It would save those 1.35 mm, and 2.7 mm of
+total height (21.1 to 18.45 mm), nothing else. That edge carries the transceivers'
+logic-side pads 0.3 mm in (DIO1-8, ATN, EOI, DAV, NRFD, NDAC, IFC, REN, SRQ, DC, PE, all
+to the RP2354A), and the crystal's XOUT trace 0.4 mm in. A spark from a finger on the bare
+edge would reach them. Making that edge safe grows the board by about what the case saves.
+The lever is the board:
+- the Lite on a floorplan of its own, no taller than the flange, so nothing sticks out anywhere;
+- GPiBridge without lock screws, about 4 mm above the flange;
+- the straight-out version.
+
+**Thick USB-C plugs: yes, any size.** The housing's highest point is 1.0 mm below the
+USB-C's mouth and the lock screws' heads 0.4 mm below it, so a plug's overmold has
+nothing to hit. The check had tested only the spec's 12.4 x 6.6 mm plug. It now puts a
+40 x 40 mm block on the mouth, covering every part on both boards as well, and passes; the
+printed parts are unchanged. The block first caught the receptacle's own model, 5 µm
+above the 6.4 mm height assumed, which is the face the plug seats on; it is left out.
+
+**Right-angle adapters: yes, a few dollars or euros.**
+- **Two kinds:** up/down, which bends across the plug's thin side, and left/right, which
+  bends along its wide side. USB-C is reversible, so each points either of two opposite ways.
+- **Directions on rev B:** the receptacle's long side runs along the GPIB plug's long side.
+  A left/right adapter sends the cable along the connector, an up/down one across it.
+- **Depth:** the adapter's back is about 25-30 mm from the plug's flange, against
+  60-100 mm for a straight plug and its cable's bend.
+- **Checks:** try the cable both ways round in the adapter. The adapter levers on the
+  receptacle, so a right-angle cable is gentler.
+
+Recorded in `bringup/REVB.md` 1.9 and `enclosure/README.md`. Also noted there: the joint
+between base and lid lies at the board's top face, about 1.65 mm of hairline from those
+pads; a lip would lengthen it. Not changed.
+
+## Prompt 58
+
+Make the lip, but try not to make it any larger around the board's edge if you can avoid it.
+I'm much less worried about how far back this sticks from the instrument as I'm worried about
+interfering with other cables and connectors on the 4 sides.
+
+Unrelated question, but Does GPIB provide 5V in a way that a WiFi adapter can be powered juat
+by plugging it into the GPIB connector? Or would a WiFi adapter still need a barrel jack or USB
+for power?
+
+We never used the two raspberry pi debug ports. Are they only to recover from a bricked device?
+What are their main functions? Given all of our tests, do we need them? Would getting rid of
+them save board space? If not, would it be worth marking them as "do not populate"? At the very
+least, it's not worth having holes in the housing to plug in a cable -- if someone needs to plug
+one or both of these in, they can pop off the back of the case. There still might need to be an
+indent in the 3D printed cases for adapters with these populated. But if thst sets the
+thickness, maybe we should just treat them as "case off only" ports.
+
+## Response 58 2026-11-21 17:45 Claude Opus 5.5
+
+**The lip: done, with the outline unchanged** (52.9 x 21.1 x 10.5 mm). A lip that overlaps
+inside the 1.2 mm wall would need two tongues of 0.6 mm, below the 0.8 mm the housing keeps
+for MJF printing. So the joint moved down instead:
+- The lid's wall wraps the board's edge and comes 1.0 mm down over a rim of the base under
+  the board.
+- The path along the joint from outside to the transceivers' logic-side pads is about
+  4.2 mm, where it was 1.65.
+- It goes no deeper because the M2 screws' counterbores leave 1.0 mm of base under the
+  joint at the ends.
+- The M2s gained thread: 5.0 mm in the lid, 2.4 before.
+- Over the plug's body along the bottom edge, the lid's wall still stops on the body.
+
+0 overlaps on both boards. Sections through the top edge, the debug bays, the USB-C end and
+an end block show no thin slivers; a pocket for a part near the edge is cut through the rim
+rather than leaving one.
+
+**The debug ports are case-off only now:**
+- no openings for cables, and no UART or SWD on the lids;
+- GPiBridge's connectors, underneath, sit in bays open only toward the instrument, where the
+  panel hides them;
+- the Lite's sit in closed pockets under 0.88 mm of lid.
+
+They set neither the outline nor the thickness.
+
+**What they're for:**
+- **J3 (SWD):** loads and debugs firmware with a Raspberry Pi Debug Probe when nothing works
+  on USB, even without the crystal.
+- **J4 (UART):** carries the JSON log from the first line of boot.
+
+**For recovery, neither is needed.** The USB bootloader is in ROM and can't be overwritten.
+It's reached by `++t bootsel`, by `picotool`, by three crashes in a row, or by bridging the
+BOOT pads while plugging in. The bring-up never used either connector.
+
+**Board space:** removing them saves none. GPiBridge's size is set by the transceivers and
+the lock screws, and a smaller Lite would use test pads anyway.
+
+**Leaving them unfitted** saves about $8 per board type per 12-board order (extended parts).
+My view: fit them on rev B's first order, since it's a new layout and SWD is the way in if a
+board never comes up on USB, and leave them off after that. Your call.
+
+**WiFi from the GPIB connector: no.**
+- **No supply pin:** none of IEEE-488's 24 pins is a supply; they are 16 signals, grounds
+  and the shield.
+- **The terminations aren't a source:** each line's terminations give about 3.4 V through
+  2 kΩ, under 2 mA per line. Drawing on them would hold the bus.
+- **The need:** a WiFi chip needs a few hundred milliwatts, with peaks near a watt.
+- **So:** a WiFi adapter needs USB power, from a charger or an instrument's own USB-A port
+  where it has one, or a barrel jack. Prologix's network adapter takes 8-15 V from a wall
+  supply.
+
+Recorded in `bringup/REVB.md` 1.9 and 1.10, `enclosure/README.md`, `REVB_SIZE.md`; the
+renders in `docs/images/revb_housing*.png` are redrawn.

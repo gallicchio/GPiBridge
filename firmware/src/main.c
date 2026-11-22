@@ -5,6 +5,8 @@
  *                                   logs out, a few commands in; the same
  *                                   lines always go out on the UART (J4)
  *   USB reset interface              `picotool reboot -u -f --vid 0x1209 --pid 0x0001` reaches BOOTSEL
+ *   USBTMC "GPiBridge USBTMC"        optional (++t usbtmc 1): the instrument at ++addr as a USB
+ *                                   test-and-measurement device, for a VISA (usbtmc.c)
  *   core 1                           the bus capture, when asked (capture.h)
  *
  * Failsafes:
@@ -17,7 +19,10 @@
  *     timeout counts (watchdog_enable_caused_reboot): on the RP2350
  *     watchdog_caused_reboot() is also true after a deliberate reboot
  *     (++rst, ++t console), and three of those in ten seconds sent rev A's
- *     first board to BOOTSEL on its first day (bringup/REVB.md 2.8).
+ *     first board to BOOTSEL on its first day (bringup/REVB.md 2.8);
+ *   - with the USBTMC interface on, a start that the host has not configured
+ *     after 8 s is followed by one without it: whatever is wrong with that
+ *     interface, the serial port and the reset interface come back.
  *
  * LEDs: yellow (USB) blinks until the host has configured us, then stays on
  * and blinks off on traffic; red (ERR) lights for a second after a bus error;
@@ -48,6 +53,8 @@
 #include "gpib_hal.h"
 #include "prologix.h"
 #include "usb_descriptors.h"
+#include "usbtmc.h"
+#include "usbtmc_usb.h"
 #include "version.h"
 
 #define CDC_GPIB 0
@@ -55,6 +62,15 @@
 #define SETTINGS_OFFSET (PICO_FLASH_SIZE_BYTES - FLASH_SECTOR_SIZE)
 #define SETTINGS_MAGIC 0x47506942u      /* "GPiB" */
 #define CRASHES_TO_BOOTSEL 3
+/* watchdog scratch registers, which a reboot keeps and a power cycle clears:
+ *   0  watchdog timeouts in a row (the crash counter)
+ *   1  TMC_SKIP: this start comes up without the USBTMC interface (the one before never got configured)
+ *   2  TMC_FAULT: this start's USBTMC interface is refused on purpose ("++t usbtmc fault", the failsafe's test) */
+#define TMC_SKIP 0x6e6f746du
+#define TMC_FAULT 0x62616474u
+#define TMC_CONFIG_WAIT_US 8000000
+/* how long one of the two front ends waits for the other, stopped in the middle of a message */
+#define PATIENCE_US 10000000
 
 static void bus_start(void);
 
@@ -153,10 +169,20 @@ static uint32_t boot_reason, boot_scratch4; /* WATCHDOG REASON (1 timer, 2 force
 #define WATCHDOG_MS 2000
 static bool reboot_asked;                /* by the reset interface: "reboot from flash" */
 static bool watching;                    /* our watchdog is running (main(), after USB starts) */
+static enum { TMC_OFF, TMC_ON, TMC_FALLBACK } tmc_state;
+static bool in_front_end;                /* prologix.c or usbtmc.c is at work, perhaps waiting on the bus */
+static bool carrier_due;                 /* DSR and DCD to be sent to the host (++t compat 1) */
 
 void usb_poll(void)
 {
-    tud_task();
+    /* A bus wait inside a USB callback (READ_STATUS_BYTE's serial poll, usbtmc.c) comes
+     * back here: TinyUSB's task must not be entered twice. */
+    static bool in_task;
+    if (!in_task) {
+        in_task = true;
+        tud_task();
+        in_task = false;
+    }
     watchdog_update();
     /* The Pico SDK's reset interface takes "reboot from flash" (picotool reboot -f -a) as
      * watchdog_reboot(0, 0, 100 ms), and the feed above would reload those 100 ms for ever:
@@ -221,20 +247,22 @@ static void log_json(const char *json)
     console_line(json);
 }
 
-static const char *board_name(void)
-{
-    if (!hal_board_known())
-        return "unknown (R21 not read) " GPIBRIDGE_BOARD;   /* REVB.md 1.8 */
-    return hal_lite() ? "GPiBridge Lite " GPIBRIDGE_BOARD : "GPiBridge " GPIBRIDGE_BOARD;
-}
+static const char *board_name(void) { return hal_board_name(); }   /* R21 and GP29, read at start (board_id.h) */
 
-/* the fields ++t status and the console's status add to the bus counters */
+/* the fields ++t status and the console's status add to the bus counters
+ * (usbtmc: "off"; "on", or "open" once the host has configured the interface; "fallback":
+ * asked for, but this start came up without it because the one before never got configured) */
 static void status_extra(char *json, size_t n)
 {
-    snprintf(json, n, ",\"board\":\"%s\",\"usb_ready_ms\":%lu,\"console\":%d,\"capture\":\"%s\",\"changes\":%lu,"
-             "\"settings_errors\":%lu,\"us\":%llu",
-             board_name(), (unsigned long)(usb_ready_us / 1000), prologix_cfg.console_port, capture_state(),
-             (unsigned long)capture_count(), (unsigned long)settings_errors, (unsigned long long)time_us_64());
+    char tmc_addr[24] = "";
+    if (tmc_state == TMC_ON)             /* its own address (usbtmc.h), not the serial port's ++addr */
+        snprintf(tmc_addr, sizeof tmc_addr, ",\"usbtmc_addr\":%d", tmc_address());
+    snprintf(json, n, ",\"board\":\"%s\",\"usb_ready_ms\":%lu,\"console\":%d,\"usbtmc\":\"%s\"%s,\"capture\":\"%s\","
+             "\"changes\":%lu,\"settings_errors\":%lu,\"us\":%llu",
+             board_name(), (unsigned long)(usb_ready_us / 1000), prologix_cfg.console_port,
+             tmc_state == TMC_OFF ? "off" : tmc_state == TMC_FALLBACK ? "fallback" : tmc_usb_open() ? "open" : "on",
+             tmc_addr, capture_state(), (unsigned long)capture_count(), (unsigned long)settings_errors,
+             (unsigned long long)time_us_64());
 }
 
 /* ++t info: what the chip says about itself.  Nothing here needs a probe:
@@ -247,18 +275,9 @@ static void status_extra(char *json, size_t n)
  *   sys_khz     the system clock, from the 12 MHz crystal. */
 static void info(char *json, size_t n)
 {
-    static bool adc_ready;
     char id[2 * PICO_UNIQUE_BOARD_ID_SIZE_BYTES + 1];
     pico_get_unique_board_id_string(id, sizeof id);
-    if (!adc_ready) {
-        adc_init();
-        adc_set_temp_sensor_enabled(true);
-        adc_ready = true;
-    }
-    adc_select_input(ADC_TEMPERATURE_CHANNEL_NUM);
-    uint32_t sum = 0;
-    for (int i = 0; i < 64; i++)
-        sum += adc_read();
+    uint32_t sum = (uint32_t)hal_adc(ADC_TEMPERATURE_CHANNEL_NUM, 64) * 64u;   /* (the ADC is hal_rp2350.c's) */
     /* the watchdog, measured: its count just after a feed, and how far it falls in 1 ms
      * (expected 2,000,000 and 1000: a 2 s timeout in 1 us ticks) */
     uint32_t irq = save_and_disable_interrupts();
@@ -302,7 +321,7 @@ static void capture_command(const char *what)
         capture_stop();
     } else if (!strcmp(what, "dump")) {
         capture_stop();
-        char who[48];
+        char who[96];
         snprintf(who, sizeof who, "%s, firmware %s", board_name(), GPIBRIDGE_VERSION);
         capture_vcd(capture_entries(), capture_count(), CAPTURE_TICKS_PER_US, 10, who, host_text);
         gpib_flush_host();
@@ -329,6 +348,30 @@ static void host_drop(void)
 
 static bool must_stop(void) { return reboot_asked; }
 
+/* ++t compat: on, the serial port shows DSR and DCD (carrier) from now on; off, they are
+ * left as they are until the next plug-in (a fall of DCD hangs up a Linux terminal). */
+static void compat(bool on) { carrier_due = on; }
+
+/* ++t usbtmc fault: the failsafe's test */
+static void usbtmc_fault(void)
+{
+    watchdog_hw->scratch[2] = TMC_FAULT;
+    do_reboot(false);
+}
+
+/* ---- USBTMC (usbtmc.c), and who has the bus ------------------------------------- */
+static void tmc_identify(int seconds) { identify(seconds); }
+static const tmc_io tmc = {
+    .in_send = tmc_usb_in_send,
+    .in_busy = tmc_usb_in_busy,
+    .out_halt = tmc_usb_out_halt,
+    .notify = tmc_usb_notify,
+    .identify = tmc_identify,
+    .log = log_json,
+    .out_waiting_tag = tmc_usb_out_waiting_tag,
+    .us = time_us_64,
+};
+
 static const prologix_io io = {
     .write = gpib_write_host,
     .flush = gpib_flush_host,
@@ -343,12 +386,14 @@ static const prologix_io io = {
     .host_peek = host_peek,
     .host_drop = host_drop,
     .must_stop = must_stop,
+    .compat = compat,
+    .usbtmc_fault = usbtmc_fault,
 };
 
 /* the console's commands: one word a line */
 static void console_command(char *cmd)
 {
-    char s[300], extra[128];
+    static char s[640], extra[320];      /* (static: off the stack) */
     if (!strcmp(cmd, "status")) {
         status_extra(extra, sizeof extra);
         snprintf(s, sizeof s,
@@ -398,41 +443,75 @@ static void bus_start(void)
         return;
     }
     error_at = time_us_64();
-    if (!hal_board_known()) {
-        console_line("{\"event\":\"bus\",\"error\":\"R21 (DC) read neither high nor low: which board is not "
-                     "known, so staying off the bus (REVB.md 1.8)\"}");
+    char s[240];
+    snprintf(s, sizeof s, "{\"event\":\"bus\",\"error\":\"%s\",\"bus5v_mv\":%d}",
+             gpib_refusal() ? gpib_refusal() : "?", hal_bus5v_mv());
+    console_line(s);
+}
+
+/* Every 10 ms from the main loop: on the bus, the transceivers' 5 V still there (a board
+ * that can see it).  Never from inside a transfer: gpib_watch() powers off at once. */
+static void supply_watch(void)
+{
+    static uint64_t next;
+    uint64_t t = time_us_64();
+    if (t < next)
         return;
+    next = t + 10000;
+    if (gpib_watch()) {
+        error_at = t;
+        char s[200];
+        snprintf(s, sizeof s, "{\"event\":\"bus\",\"error\":\"%s\",\"bus5v_mv\":%d}", gpib_refusal(),
+                 hal_bus5v_mv());
+        console_line(s);
     }
-    console_line("{\"event\":\"bus\",\"error\":\"another controller holds ATN, REN or IFC: staying off the bus "
-                 "(++t power 2 takes it regardless)\"}");
 }
 
 /* The transceivers draw up to 220 mA (110 mA each, datasheets): more than the
  * 100 mA a USB device may take before the host configures it.  So their 5 V
  * goes on when the host configures us, and off when it lets go or suspends. */
+/* (the start itself is the main loop's: inside this callback it would hold every USB
+ * endpoint up for as long as it takes, 0.5 s after a recent stop) */
+static volatile bool start_due;
+
 void tud_mount_cb(void)
 {
     if (!usb_ready_us)
         usb_ready_us = time_us_64();     /* from reset: how long the start took */
+    carrier_due = prologix_cfg.compat_ver;
     if (prologix_cfg.manual_start) {     /* ++t autostart 0: the host says when */
         console_line("{\"event\":\"usb\",\"configured\":true,\"bus_power\":\"waits for ++t power 1\"}");
         return;
     }
-    bus_start();
+    start_due = true;
 }
 
-void tud_umount_cb(void) { gpib_stop(); }
+void tud_umount_cb(void)
+{
+    start_due = false;
+    gpib_stop();                         /* (at once, even inside a transfer: gpib.c lets go without a handshake) */
+}
 
 void tud_suspend_cb(bool remote_wakeup_en)
 {
     (void)remote_wakeup_en;
-    gpib_stop();
+    start_due = false;
+    gpib_stop();                         /* a suspended device draws 2.5 mA: the transceivers off now */
 }
 
 void tud_resume_cb(void)
 {
     if (tud_mounted() && !prologix_cfg.manual_start)
-        bus_start();
+        start_due = true;
+}
+
+/* the host raised or dropped DTR or RTS (a program opened the port): say DSR and DCD again */
+void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
+{
+    (void)dtr;
+    (void)rts;
+    if (itf == CDC_GPIB && prologix_cfg.compat_ver)
+        carrier_due = true;
 }
 
 /* the console port at 1200 baud: the Arduino habit for "go to BOOTSEL" */
@@ -458,7 +537,8 @@ static void leds(void)
     else
         usb = t - traffic_at > 50000;    /* on, off for a moment on traffic */
     gpio_put(PIN_LED_USB, usb);
-    gpio_put(PIN_LED_ERR, !hal_board_known() || (error_at && t - error_at < 1000000));   /* steady: R21 not read */
+    /* steady: which board is not known, or its transceivers' 5 V did not come (rev B on) */
+    gpio_put(PIN_LED_ERR, !hal_board_known() || gpib_supply_failed() || (error_at && t - error_at < 1000000));
 }
 
 /* ---- start -------------------------------------------------------------------- */
@@ -486,26 +566,89 @@ int main(void)
 
     prologix_init(&io, settings_load());
     gpib_stop();                         /* pins released, transceivers off until USB is configured */
-    usb_descriptors_init(prologix_cfg.console_port);
-    tusb_init();
+    /* The USBTMC interface, if asked for; not on the start after one that never got
+     * configured with it; and refused on purpose for the failsafe's test. */
+    bool tmc_fault_test = watchdog_hw->scratch[2] == TMC_FAULT;
+    tmc_state = !(prologix_cfg.usbtmc || tmc_fault_test) ? TMC_OFF
+                : watchdog_hw->scratch[1] == TMC_SKIP ? TMC_FALLBACK : TMC_ON;
+    watchdog_hw->scratch[1] = watchdog_hw->scratch[2] = 0;
+    if (tmc_state == TMC_ON)
+        tmc_usb_enable();
+    if (tmc_fault_test && tmc_state == TMC_ON)
+        tmc_usb_refuse();
+    tmc_init(&tmc);
+    usb_descriptors_init(prologix_cfg.console_port,
+                         tmc_state != TMC_ON ? 0 : prologix_cfg.usbtmc == 2 ? 2 : 1);   /* (the fault test: 1) */
+    /* The watchdog before USB starts (until 0.5.0 after it): a start that hangs in there
+     * is then caught too, and the third lands in BOOTSEL. */
     watchdog_enable(WATCHDOG_MS, true);
     watching = true;                     /* before this, usb_poll() runs with no watchdog of ours */
-    printf("{\"event\":\"boot\",\"version\":\"%s\",\"board\":\"%s\",\"at_ms\":%lu}\n", GPIBRIDGE_VERSION,
-           board_name(), (unsigned long)(time_us_64() / 1000));
+    tusb_init();
+    printf("{\"event\":\"boot\",\"version\":\"%s\",\"board\":\"%s\",\"usbtmc\":\"%s\",\"at_ms\":%lu}\n",
+           GPIBRIDGE_VERSION, board_name(), tmc_state == TMC_OFF ? "off" : tmc_state == TMC_ON ? "on" : "fallback",
+           (unsigned long)(time_us_64() / 1000));
 
-    uint64_t started = time_us_64();
+    uint64_t started = time_us_64(), cdc_waits = 0, cdc_input_at = started, tmc_progress_at = started;
     uint8_t buf[64];
     for (;;) {
         usb_poll();
+        uint64_t now = time_us_64();
+        /* The serial port.  It waits while a USBTMC message is half-way on the bus (the
+         * instrument addressed, more to come), but not for a host that stopped there. */
         if (tud_cdc_n_available(CDC_GPIB)) {
-            uint32_t n = tud_cdc_n_read(CDC_GPIB, buf, sizeof buf);
-            traffic_at = time_us_64();
-            prologix_input(buf, n);
+            bool held = tmc_state == TMC_ON && tmc_holds_bus();
+            if (held && !cdc_waits)
+                cdc_waits = now;
+            if (held && now - cdc_waits > PATIENCE_US && now - tmc_progress_at > PATIENCE_US) {
+                console_line("{\"event\":\"usbtmc\",\"error\":\"a message stopped half-way for 10 s: given up, for the serial port\"}");
+                tmc_break();
+                held = false;
+            }
+            if (!held) {
+                cdc_waits = 0;
+                if (tmc_state == TMC_ON)
+                    tmc_yield();         /* a USBTMC read that only waits lets go; it takes the talker up again */
+                uint32_t n = tud_cdc_n_read(CDC_GPIB, buf, sizeof buf);
+                traffic_at = cdc_input_at = now;
+                in_front_end = true;
+                uint32_t commands = gpib_count.commands;
+                prologix_input(buf, n);
+                in_front_end = false;
+                if (tmc_state == TMC_ON && gpib_count.commands != commands)
+                    tmc_bus_taken();     /* a USBTMC read still waiting would take the next answer: given up */
+            }
         }
+        /* USBTMC.  It waits while a "++" line too long for the buffer is streaming to the
+         * instrument, but not for one that stopped arriving. */
+        if (tmc_state == TMC_ON) {
+            bool ours = !prologix_streaming();
+            if (!ours && tmc_usb_waiting() && time_us_64() - cdc_input_at > PATIENCE_US) {
+                prologix_abandon();
+                ours = true;
+            }
+            in_front_end = true;
+            if (tmc_usb_task(ours))
+                traffic_at = tmc_progress_at = time_us_64();
+            in_front_end = false;
+            /* the failsafe: never configured with this interface: once without it */
+            if (!usb_ready_us && time_us_64() - started > TMC_CONFIG_WAIT_US) {
+                console_line("{\"event\":\"usbtmc\",\"error\":\"USB not configured after 8 s with the USBTMC interface: "
+                             "restarting once without it\"}");
+                watchdog_hw->scratch[1] = TMC_SKIP;
+                do_reboot(false);
+            }
+        }
+        if (carrier_due && usb_serial_state(true))
+            carrier_due = false;
         if (reboot_asked)
             do_reboot(false);            /* picotool reboot -f -a, seen in usb_poll() */
+        if (start_due) {
+            start_due = false;
+            bus_start();
+        }
         console_poll();
         settings_poll();
+        supply_watch();
         leds();
         if (watchdog_hw->scratch[0] && time_us_64() - started > 10000000)
             watchdog_hw->scratch[0] = 0;     /* ran ten seconds: this image is fine */

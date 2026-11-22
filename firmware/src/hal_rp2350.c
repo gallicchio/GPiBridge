@@ -1,8 +1,10 @@
-/* hal_rp2350.c: gpib_hal.h on the board, both of them.
+/* hal_rp2350.c: gpib_hal.h on the board, every one of them.
  *
  * Which board: R21 holds DC (GPIO19) high on GPiBridge (10 k to 3.3 V) and low
- * on GPiBridge Lite (1 k to ground).  hal_init() reads it once, before it
- * drives DC.
+ * on GPiBridge Lite (1 k to ground); from rev B, a divider on GP29 names the
+ * board and its revision (board_id.h).  hal_init() reads both once, before it
+ * drives DC.  From rev B the ADC also reads the board's rails, and on GPiBridge
+ * the transceivers' 5 V, which gpib.c checks before it drives them.
  *
  * GPiBridge.  The bus is active low and the transceivers do not invert, so a
  * line is asserted when its GPIO is low.  While the transceivers are
@@ -24,9 +26,12 @@
  * transceivers' function tables, and against a wired-OR bus for the Lite.
  */
 #include "gpib_hal.h"
+#include "board_id.h"
 #include "board_pins.h"
+#include "hardware/adc.h"
 #include "hardware/gpio.h"
 #include "pico/time.h"
+#include <stdio.h>
 
 void usb_poll(void);                     /* main.c: TinyUSB's task and the USB queues */
 
@@ -39,15 +44,72 @@ static const unsigned pin_of[L_COUNT] = {
 static bool powered;
 static bool detected, lite, known;
 
-/* Which board, read once, before any pin is driven: DC with the pad's pull-down, then
- * with its pull-up (about 50 k each).  R21 outvotes both: 10 k to 3.3 V (GPiBridge)
- * reads high both times, 1 k to ground (the Lite) low both times.  A pin that follows
- * the pull has no R21 (missing or open): the board is unknown.  Its pins then get the
- * Lite's layer, which drives nothing high, and gpib.c keeps it off the bus (REVB.md
- * 1.8; until 0.4.5 a floating DC was read once, and high meant GPiBridge).  The
- * pull-down goes first, its input buffer off while it settles: with the buffer on, a
- * pin held only by the pull-down can sit at 2.2 V (RP2350-E9). */
-static void read_board(void)
+/* ---- which board: R21, then GP29 (board_id.h, BOARD_ID.md) ---------------------
+ * The ADC pins are not in board_pins.h: gen/pins.py has rev A's map, where they are
+ * spare.  From rev B on their meaning is the contract's (BOARD_ID.md), for every board
+ * with a divider on GP29. */
+#define PIN_VBUS_SENSE  26               /* ADC0: VBUS / 2 */
+#define PIN_BUS5V_SENSE 27               /* ADC1: +5V_GPIB / 2 (GPiBridge; open on the Lite) */
+#define PIN_V1V1_SENSE  28               /* ADC2: +1V1, through 10 k */
+#define PIN_BOARD_ID    29               /* ADC3: the board's ID */
+#define ADC_INPUT(pin)  ((pin) - 26u)
+
+static struct {
+    bool done;
+    bool r21, r21_lite;                  /* R21 read, and read low */
+    board_id_reading id;
+    uint16_t up, down, none;             /* GP29's three readings */
+    char name[56];
+} board;
+
+/* RP2350 datasheet 12.4.3.4: CS.ERR says the most recent conversion went wrong and its
+ * result is undefined.  Such a sample is dropped and another taken (a bounded number). */
+#ifdef SIM_NO_HAL
+#define ADC_FAILED() adc_failed()        /* the model's (test/stubs/hardware/adc.h) */
+#else
+#include "hardware/structs/adc.h"
+#define ADC_FAILED() ((adc_hw->cs & ADC_CS_ERR_BITS) != 0)
+#endif
+static uint32_t adc_errors;              /* samples dropped for it, since the start (++t info) */
+
+static void adc_up(void)
+{
+    static bool up;
+    if (!up) {
+        adc_init();
+        up = true;
+    }
+}
+
+uint16_t hal_adc(unsigned input, unsigned samples)
+{
+    adc_up();
+    if (input == ADC_TEMPERATURE_CHANNEL_NUM)
+        adc_set_temp_sensor_enabled(true);
+    adc_select_input(input);
+    (void)adc_read();                    /* the first after a change of input settles it */
+    uint32_t sum = 0;
+    unsigned got = 0;
+    for (unsigned tries = 0; got < samples && tries < 4 * samples + 4; tries++) {
+        uint16_t v = adc_read();
+        if (ADC_FAILED()) {
+            adc_errors++;
+            continue;
+        }
+        sum += v;
+        got++;
+    }
+    return got ? (uint16_t)((sum + got / 2) / got) : 0;
+}
+
+/* R21: DC with the pad's pull-down, then with its pull-up (about 50 k each).  R21
+ * outvotes both: 10 k to 3.3 V (GPiBridge) reads high both times, 1 k to ground (the
+ * Lite) low both times.  A pin that follows the pull has no R21 (missing or open): the
+ * board is unknown, gets the Lite's layer, which drives nothing high, and gpib.c keeps
+ * it off the bus (REVB.md 1.8; until 0.4.5 a floating DC was read once, and high meant
+ * GPiBridge).  The pull-down goes first, its input buffer off while it settles: with
+ * the buffer on, a pin held only by the pull-down can sit at 2.2 V (RP2350-E9). */
+static void read_r21(void)
 {
     gpio_init(PIN_DC);
     gpio_set_input_enabled(PIN_DC, false);
@@ -60,8 +122,43 @@ static void read_board(void)
     busy_wait_us_32(200);
     bool with_pull_up = gpio_get(PIN_DC);
     gpio_disable_pulls(PIN_DC);          /* R21 alone from here on */
-    known = with_pull_down == with_pull_up;
-    lite = !known || !with_pull_up;
+    board.r21 = with_pull_down == with_pull_up;
+    board.r21_lite = !with_pull_up;
+}
+
+/* GP29 through the ADC, its input buffer off throughout (adc_gpio_init; RP2350-E9):
+ * with the pad's pull-up, its pull-down, and neither.  A bare pin (rev A) follows the
+ * pull from end to end; a divider barely moves.  The pin is left as an ADC input with
+ * no pull: on rev A, a bare pad with its input buffer off, the quietest it can be. */
+static void read_id(void)
+{
+    adc_up();
+    adc_gpio_init(PIN_BOARD_ID);
+    gpio_pull_up(PIN_BOARD_ID);
+    busy_wait_us_32(500);
+    board.up = hal_adc(ADC_INPUT(PIN_BOARD_ID), 16);
+    gpio_pull_down(PIN_BOARD_ID);
+    busy_wait_us_32(500);
+    board.down = hal_adc(ADC_INPUT(PIN_BOARD_ID), 16);
+    gpio_disable_pulls(PIN_BOARD_ID);
+    busy_wait_us_32(500);
+    board.none = hal_adc(ADC_INPUT(PIN_BOARD_ID), 16);
+    board.id = board_id_classify(board.up, board.down, board.none);
+    if (board_id_has_rails(&board.id)) {
+        adc_gpio_init(PIN_VBUS_SENSE);
+        adc_gpio_init(PIN_V1V1_SENSE);
+        if (!board.r21_lite)
+            adc_gpio_init(PIN_BUS5V_SENSE);
+    }
+}
+
+static void read_board(void)
+{
+    read_r21();
+    read_id();
+    known = board.r21 && board_id_agrees(board.r21_lite, &board.id);
+    lite = !known || board.r21_lite;
+    board_id_name(board.name, sizeof board.name, board.r21, board.r21_lite, &board.id);
 }
 
 bool hal_lite(void)
@@ -77,6 +174,93 @@ bool hal_board_known(void)
 {
     hal_lite();
     return known;
+}
+
+const char *hal_board_name(void)
+{
+    hal_lite();
+    return board.name;
+}
+
+char hal_board_rev(void)
+{
+    hal_lite();
+    return board_id_rev(&board.id);
+}
+
+void hal_board_json(char *json, size_t n)
+{
+    hal_lite();
+    char id[16];
+    if (board.id.kind == ID_NONE)
+        snprintf(id, sizeof id, "none");
+    else
+        snprintf(id, sizeof id, "%u.%03u", board.id.milli / 1000u, board.id.milli % 1000u);
+    snprintf(json, n, ",\"rev\":\"%c\",\"id\":\"%s\",\"id_raw\":[%u,%u,%u],\"adc_errors\":%lu",
+             board_id_rev(&board.id), id, board.up, board.down, board.none, (unsigned long)adc_errors);
+}
+
+/* ---- the rails (rev B on) ------------------------------------------------------ */
+#define REF_MV 3300                      /* the ADC's reference: the 3.3 V rail (XC6206, 2 %) */
+static int mv(unsigned pin, unsigned scale, unsigned samples)
+{
+    return (int)(((uint32_t)hal_adc(ADC_INPUT(pin), samples) * REF_MV * scale + 2048u) / 4096u);
+}
+
+bool hal_rails(hal_rails_mv *r)
+{
+    hal_lite();
+    if (!board_id_has_rails(&board.id))
+        return false;
+    r->vbus_mv = mv(PIN_VBUS_SENSE, 2, 32);
+    r->bus5v_mv = board.r21_lite ? -1 : mv(PIN_BUS5V_SENSE, 2, 32);
+    r->v1v1_mv = mv(PIN_V1V1_SENSE, 1, 32);
+    return true;
+}
+
+/* The transceivers' 5 V: Q1 switches VBUS through, slowed by C8; the sense has 10 nF on
+ * 50 k (0.5 ms).  Up: 4.0 V, well below any USB port's least (4.4 V at the port) and well
+ * above a switch that never closed.  Gone, while on: under 3.5 V twice running.  Acted on
+ * only where the ID says GP27 carries it: on a board this image does not know, GP27 is
+ * read and shown, never trusted to take the bus away (BOARD_ID.md). */
+#define BUS5V_UP_MV 4000
+#define BUS5V_LOST_MV 3500
+#define BUS5V_WAIT_US 50000
+static int bus5v_last = -1;
+
+static bool bus5v_watched(void)
+{
+    hal_lite();
+    return known && !lite && board.id.kind == ID_KNOWN && board.id.entry->bus5v;
+}
+
+int hal_bus5v_mv(void) { return bus5v_last; }
+
+bool hal_supply_up(void)
+{
+    if (!bus5v_watched())
+        return true;
+    uint64_t t0 = time_us_64();
+    for (;;) {
+        bus5v_last = mv(PIN_BUS5V_SENSE, 2, 8);
+        if (bus5v_last >= BUS5V_UP_MV)
+            return true;
+        if (time_us_64() - t0 > BUS5V_WAIT_US)
+            return false;
+        busy_wait_us_32(1000);
+    }
+}
+
+bool hal_supply_lost(void)
+{
+    if (!bus5v_watched() || !powered)
+        return false;
+    bus5v_last = mv(PIN_BUS5V_SENSE, 2, 4);
+    if (bus5v_last >= BUS5V_LOST_MV)
+        return false;
+    busy_wait_us_32(200);
+    bus5v_last = mv(PIN_BUS5V_SENSE, 2, 4);
+    return bus5v_last < BUS5V_LOST_MV;
 }
 
 static void release_input(unsigned pin)
@@ -101,6 +285,12 @@ static void release_input(unsigned pin)
  * enabling the (forced low) output, release by letting go. */
 static void drive(unsigned pin, bool asserted)
 {
+    if (!powered) {
+        /* off the bus (perhaps under a transfer, which then ends: gpib.c lose()): drive
+         * nothing, into unpowered transceivers or onto a bus we have left */
+        release_input(pin);
+        return;
+    }
     if (lite) {
         if (asserted)
             gpio_set_dir(pin, GPIO_OUT);
@@ -209,6 +399,8 @@ void hal_power(bool on)
 
 void hal_controller(bool on)
 {
+    if (!powered)
+        return;                          /* (hal_power(false) left everything released) */
     if (on) {
         release_input(PIN_SRQ);
         if (!lite)
@@ -227,6 +419,8 @@ void hal_controller(bool on)
 
 void hal_talk(bool on)
 {
+    if (!powered)
+        return;                          /* (no TE high, no data pin an output, into unpowered chips) */
     if (on) {
         release_input(PIN_NRFD);
         release_input(PIN_NDAC);
@@ -261,7 +455,7 @@ void hal_talk(bool on)
  * open-drain. */
 void hal_totem(bool on)
 {
-    if (!lite)
+    if (!lite && powered)                /* (never high into the unpowered transceivers) */
         gpio_put(PIN_PE, on);
 }
 
@@ -277,6 +471,8 @@ bool hal_get(gpib_line line) { return !gpio_get(pin_of[line]); }
 
 void hal_data_out(uint8_t byte)
 {
+    if (!powered)
+        return;
     unsigned w = wire_byte(byte);
     if (lite) {                                         /* a 1 bit: output enabled, so low */
         gpio_set_dir_masked(DATA_MASK, w << PIN_DATA_BASE);

@@ -229,6 +229,7 @@ class Grid:
                         best[(LL, k)] = ng
                         par[(LL, k)] = (L, k)
                         heapq.heappush(pq, (ng + h(i, j), ng, LL, k, -1))
+        self.last_pops = pops                  # how far the search got: a walled-in start pops a handful
         if found is None:
             return None
         path, cur = [], found

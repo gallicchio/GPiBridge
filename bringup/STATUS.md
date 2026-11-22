@@ -1,12 +1,12 @@
 # GPiBridge bring-up: where we are
 
-Written by `bringup/run.py` at 2026-11-19 13:44. `BRINGUP.md` is the plan; `BRINGUP_LOG.md` is what happened.
+Written by `bringup/run.py` at 2026-11-21 15:49. `BRINGUP.md` is the plan; `BRINGUP_LOG.md` is what happened.
 
 | board | what it is | serial | plugged in now | flash | bare | failsafe | rails | plug | pair | prologix | gen |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **A1** | GPiBridge rev A | `9F9D542A93F67D76` | yes | pass 11-19 13:44 | pass 11-16 09:14 | pass 11-16 09:15 | pass 11-18 11:45 | pass 11-18 13:36 |  |  | pass 11-19 08:46 |
-| **A2** | GPiBridge rev A | `E9D119818C2ADDD2` | yes | pass 11-19 13:44 | pass 11-19 12:48 | pass 11-19 12:55 |  | pass 11-19 12:56 |  |  |  |
-| **L1** | GPiBridge Lite rev A | `5F4293C74E3358D8` | yes | pass 11-19 13:44 | pass 11-19 09:30 | pass 11-19 09:53 |  | pass 11-19 09:31 |  |  |  |
+| **A2** | GPiBridge rev A | `E9D119818C2ADDD2` | yes | pass 11-21 15:49 | pass 11-19 12:48 | pass 11-19 12:55 |  | pass 11-19 12:56 |  |  |  |
+| **L1** | GPiBridge Lite rev A | `5F4293C74E3358D8` | yes | pass 11-21 15:49 | pass 11-19 09:30 | pass 11-19 09:53 |  | pass 11-19 09:31 |  |  |  |
 
 ## Next at the bench
 

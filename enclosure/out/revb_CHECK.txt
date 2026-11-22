@@ -1,0 +1,25 @@
+Rev B housing against each board's 3D model (every part, KiCad's STEP export)
+
+Outside: 52.9 x 21.1 mm, 10.5 mm from the flange's back face to the lid's top
+Past the flange: 8.70 mm above its top edge, none below (2.86 mm inside), none at the ends (0.90 mm inside), none toward the instrument
+The joint: the lid's wall round the board's edge and 1.0 mm down over the base's rim (0.10 mm apart); along it from outside to the board's top face, 3.90 mm (to pads 0.3 mm in from the edge: 4.20 mm)
+The debug connectors: room for them, closed; no opening for a cable (use them with the case off)
+
+GPiBridge, in revb_gpibridge_base and revb_gpibridge_lid:
+  no overlap: nothing on the board touches either part, and neither touches the other or the lock screws
+  the USB-C's mouth: the housing's highest point (or a part's) 1.00 mm under it, the lock screws' heads 0.40 mm; a plug of any size, or a right-angle adapter, seats
+  NorComp's own model of the plug (reference/111-024-113L001.STEP), in place:
+    no overlap
+    its body to the base's opening: 0.23 mm at the closest
+    the M3.5 lock screws through its flange's 3.2 mm holes: 4.28 mm3 of steel in the way: open the holes to 3.7 mm
+
+GPiBridge Lite, in revb_gpibridge_lite_base and revb_gpibridge_lite_lid:
+  no overlap: nothing on the board touches either part, and neither touches the other or the lock screws
+  the USB-C's mouth: the housing's highest point (or a part's) 1.00 mm under it, the lock screws' heads 0.40 mm; a plug of any size, or a right-angle adapter, seats
+  NorComp's own model of the plug (reference/111-024-113L001.STEP), in place:
+    no overlap
+    its body to the base's opening: 0.23 mm at the closest
+    the M3.5 lock screws through its flange's 3.2 mm holes: 4.28 mm3 of steel in the way: open the holes to 3.7 mm
+
+M2 x 6 thread-forming screws (from the front): 5.00 mm of thread in the lid, the tip 0.60 mm short of the pilot hole's end, 2.40 mm under the lid's top
+Lock screws M3.5 x 12 under the head, knurled head 7.0 x 4.0 mm: 4.1 mm past the flange's face into the instrument's stud (the housing and the flange take 7.9 mm); the head's top 0.4 mm under the USB-C's

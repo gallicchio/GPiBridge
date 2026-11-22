@@ -6,6 +6,7 @@
  */
 #include "../src/gpib.h"
 #include "../src/prologix.h"
+#include "../src/version.h"
 #include "sim_bus.h"
 #include <stdio.h>
 #include <string.h>
@@ -24,7 +25,12 @@ static void w(const uint8_t *d, size_t n)
     }
 }
 static void fl(void) {}
-static void sv(const prologix_config *c) { (void)c; saves++; }
+static prologix_config last_saved;
+static void sv(const prologix_config *c)
+{
+    last_saved = *c;
+    saves++;
+}
 static void rb(bool bootsel) { (void)bootsel; reboots++; }
 static void lg(const char *j)
 {
@@ -203,14 +209,48 @@ int main(void)
     /* the rest of the command set answers */
     type("++ver\n");
     CHECK(!strncmp(out, "GPiBridge GPIB-USB", 18), "++ver: \"%s\"", out);
+    CHECK(!strcmp(out, "GPiBridge GPIB-USB controller, compatible with version 6.107, firmware " GPIBRIDGE_VERSION "\r\n"),
+          "++ver, whole: \"%s\"", out);
+    {
+        /* as KE5FX's GPIB Toolkit reads it ("ersion %d.%d"): a Prologix of 3.12c or later, which
+         * takes ++auto and ++read (Wine, 2026-11-21: "version 0.5.0" read as an old one) */
+        int major = 0, minor = 0;
+        const char *e = strstr(out, "ersion");
+        CHECK(e && sscanf(e, "ersion %d.%d", &major, &minor) == 2 && major >= 4, "++ver read as Prologix %d.%d", major, minor);
+    }
+    /* a line ends at CR as well as at LF (the manual): "++ver" CR is answered before its LF
+     * comes, and the LF is then an empty line (as in every firmware since 0.1) */
+    type("++ver\r");
+    CHECK(!strncmp(out, "GPiBridge GPIB-USB", 18), "++ver answered at its CR: \"%s\"", out);
+    type("\n");
+    CHECK(outlen == 0 && logged[0] == 0, "and its LF alone does nothing: \"%s\"", out);
     sim_lite = true;                     /* the same firmware on GPiBridge Lite */
     type("++ver\n");
     CHECK(!strncmp(out, "GPiBridge Lite GPIB-USB", 23), "++ver on the Lite: \"%s\"", out);
     sim_lite = false;
     type("++t compat 1\n++ver\n");
     CHECK(!strncmp(out, "Prologix GPIB-USB Controller", 28), "++t compat 1");
+    CHECK(!strcmp(out, "Prologix GPIB-USB Controller version 6.107\r\n"), "++t compat 1: as before: \"%s\"", out);
+    type("++t compat 0\n");
     type("++mode\n");
     CHECK(!strcmp(out, "1\r\n"), "++mode");
+
+    /* ++auto addresses the instrument (Prologix manual 6.0, 8.2: "++auto 0 addresses the
+     * instrument to LISTEN and ++auto 1 addresses the instrument to TALK"): EZGPIB's way to
+     * read is a query, then "++auto 1", then "++auto 0" */
+    type("++auto 0\n++addr 10\n*IDN?\n");
+    CHECK(outlen == 0, "with ++auto 0 a query alone reads nothing: \"%s\"", out);
+    type("++auto 1\n");
+    CHECK(!strcmp(out, "HEWLETT-PACKARD,33120A,0,7.0-5.0-1.0\n"), "++auto 1 reads the answer: \"%s\"", out);
+    uint32_t tmo = gpib_count.timeouts, nobody = gpib_count.no_listener;
+    type("++auto 0\n");
+    CHECK(outlen == 0 && logged[0] == 0, "++auto 0: nothing to the host, nothing logged");
+    type("++auto 1\n");
+    CHECK(outlen == 0 && logged[0] == 0 && gpib_count.timeouts == tmo, "++auto 1 with nothing to say: no error (%s)",
+          logged);
+    type("++auto 0\n++addr 9\n++auto 0\n");
+    CHECK(gpib_count.no_listener == nobody && logged[0] == 0, "++auto 0 with nobody at the address: no news either");
+    type("++addr 10\n++auto 0\n");
     type("++srq\n");
     CHECK(!strcmp(out, "0\r\n"), "++srq");
     type("++bogus\n");
@@ -227,6 +267,42 @@ int main(void)
           "++t console 1: saved (%d) and reconnects (%d)", saves, reboots);
     type("++t console 0\n");
     CHECK(!prologix_cfg.console_port && reboots == 3, "++t console 0");
+    /* The settings that change the USB device are saved whatever ++savecfg says, and nothing
+     * else with them (tools/gpibridge.py sends "++savecfg 0" first: REVB.md 2.16). */
+    type("++savecfg 1\n++addr 5\n");
+    saves = 0;
+    type("++savecfg 0\n++addr 7\n++eos 3\n++t console 1\n");
+    CHECK(saves == 1 && last_saved.console_port && last_saved.pad == 5 && last_saved.eos == 0 && prologix_cfg.pad == 7,
+          "++t console 1 after ++savecfg 0: saved by itself (%d saves, console %d, the saved address %d)", saves,
+          last_saved.console_port, last_saved.pad);
+    type("++t usbtmc\n");
+    CHECK(!strcmp(out, "0\r\n"), "++t usbtmc asked: \"%s\"", out);
+    saves = 0;
+    int before = reboots;
+    type("++t usbtmc 1\n");
+    CHECK(saves == 1 && last_saved.usbtmc == 1 && last_saved.console_port && last_saved.pad == 5 && reboots == before + 1
+          && strstr(out, "USBTMC interface on"), "++t usbtmc 1: saved by itself, and reconnects (%d saves)", saves);
+    type("++t usbtmc 2\n");
+    CHECK(last_saved.usbtmc == 2 && strstr(out, "on, first"), "++t usbtmc 2: the interface first: \"%s\"", out);
+    type("++t usbtmc 3\n");
+    CHECK(last_saved.usbtmc == 2 && reboots == before + 2, "++t usbtmc 3 is nothing");
+    type("++t usbtmc 0\n++t console 0\n++savecfg 1\n++addr 10\n++eos 0\n");
+    CHECK(!last_saved.usbtmc && !last_saved.console_port && last_saved.pad == 10, "and off again");
+    type("++t compat\n");
+    CHECK(!strcmp(out, prologix_cfg.compat_ver ? "1\r\n" : "0\r\n"), "++t compat asked: \"%s\"", out);
+    type("++t echo one two  three\n");
+    CHECK(!strcmp(out, "one two three\r\n"), "++t echo: \"%s\"", out);
+    /* a "++" line from elsewhere (a USBTMC message): its answer to the caller, the line being
+     * typed on the serial port untouched */
+    {
+        uint8_t ans[64];
+        type("VOLT 7");                  /* half a line */
+        size_t k = prologix_inband("++addr\r\n", 8, ans, sizeof ans, NULL, NULL);
+        CHECK(k == 4 && !memcmp(ans, "10\r\n", 4) && outlen == 0, "prologix_inband answers into its buffer (%zu)", k);
+        prologix_input((const uint8_t *)".5\n", 3);
+        CHECK(!strcmp(sim_last_message, "VOLT 7.5"), "and the typed line went on: \"%s\"", sim_last_message);
+        CHECK(prologix_inband("*IDN?", 5, ans, sizeof ans, NULL, NULL) == 0, "only \"++\" lines");
+    }
     /* the capture is the board's (core 1): a build without it says so */
     type("++t capture start\n");
     CHECK(strstr(out, "no capture") != NULL, "++t capture without the board: \"%s\"", out);

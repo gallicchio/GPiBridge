@@ -183,17 +183,17 @@ def read_board(path):
             number, ptype, shape = p[1], p[2], p[3]
             pat = nums(kid(p, "at"), 3)
             size = nums(kid(p, "size"), 2)
-            dr = kid(p, "drill")
+            dr = kid(p, "drill")          # (drill D) or (drill oval W H): the smaller is the width
             layers = kid(p, "layers")
             pads.append(dict(number=number, type=ptype, shape=shape,
                              x=pat[0], y=pat[1], rot=pat[2],
                              w=size[0], h=size[1],
-                             drill=(nums(dr, 1)[0] if dr else 0.0),
+                             drill=(min(v for v in nums(dr) if v > 0) if dr and any(v > 0 for v in nums(dr)) else 0.0),
                              layers=[str(s) for s in (layers[1:] if layers
                                                       else [])]))
-            if dr:
+            if dr and any(v > 0 for v in nums(dr)):
                 bx, by = to_board(pat[0], pat[1], at, layer)
-                drills.append((bx, by, nums(dr, 1)[0]))
+                drills.append((bx, by, min(v for v in nums(dr) if v > 0)))
         fps.append(dict(ref=ref, short=short, lib=lib, at=at, layer=layer,
                         pads=pads))
 
@@ -309,9 +309,25 @@ def land_pattern(code, refresh=False):
             holes.append(dict(x=x, y=y,
                               d=2 * float(c.group(1)) * UNIT if c else 0.0))
             continue
-        # A pad.  c_padhole gives the drill; r="0" means there is not one.
-        h = re.search(r"<circle[^>]*c_padhole=\"1\"[^>]*r=\"([\d.]+)\"",
-                      body[m.end():m.end() + 800])
+        # A pad.  c_padhole gives the drill: a circle (r="0": none), or a
+        # polyline for a slot, its stroke the slot's width and its two points
+        # the ends of the slot's centre line.  (Until 2026-11-21 only circles
+        # were read, so a slotted through-hole pad -- the vertical USB-C's
+        # four shell legs -- came out as a surface pad, and rev B's footprint
+        # was drawn without the slots.)
+        grp = body[m.end():m.end() + 1200].split("</g>", 1)[0]
+        h = re.search(r"<circle[^>]*c_padhole=\"1\"[^>]*r=\"([\d.]+)\"", grp)
+        slot = re.search(r"<polyline[^>]*c_padhole=\"1\"[^>]*points=\"([-\d. ]+)\"[^>]*"
+                         r"stroke-width=\"([\d.]+)\"", grp)
+        slot_len = 0.0
+        if h and float(h.group(1)) > 0:
+            drill = 2 * float(h.group(1)) * UNIT
+        elif slot:
+            p = [float(v) for v in slot.group(1).split()]
+            drill = float(slot.group(2)) * UNIT
+            slot_len = math.hypot(p[2] - p[0], p[3] - p[1]) * UNIT + drill
+        else:
+            drill = 0.0
         pads.append(dict(number=a.get("number", ""),
                          layer=int(a.get("layerid") or 0),
                          plated=a.get("plated", "Y") == "Y",
@@ -320,7 +336,7 @@ def land_pattern(code, refresh=False):
                          h=float(a.get("c_height") or 0) * UNIT,
                          rot=float(a.get("c_rotation") or 0),
                          shape=a.get("c_shape", "?"),
-                         drill=2 * float(h.group(1)) * UNIT if h else 0.0))
+                         drill=drill, slot=slot_len))
     return dict(package=pkg.group(1) if pkg else "?", origin=(ox, oy),
                 pads=pads, holes=holes), ts
 
@@ -453,8 +469,9 @@ def check(code, insts, board_drills, refresh=False, verbose=False):
     # ---- HOLE: the part wants a hole and the board has no drill -----------
     wants = ([dict(h, what="%.2f mm hole" % h["d"]) for h in lp["holes"]]
              + [dict(p, d=p["drill"],
-                     what="%.2f mm through-hole pad %s" % (p["drill"],
-                                                           p["number"]))
+                     what=("%.2f x %.2f mm slotted through-hole pad %s" % (p["slot"], p["drill"], p["number"])
+                           if p.get("slot") else
+                           "%.2f mm through-hole pad %s" % (p["drill"], p["number"])))
                 for p in lp["pads"] if p["drill"] > 0])
     for h in wants:
         hx, hy = placed([(h["x"], h["y"])], deg, mirror)[0]

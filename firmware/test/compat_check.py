@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Other people's Prologix code against a simulated GPiBridge: PyVISA with pyvisa-py's
-Prologix sessions, and PyMeasure's PrologixAdapter, through firmware/test/sim_board and its
-simulated HP 33120A at GPIB 10. Nothing of GPiBridge's own host code is between them and
-the firmware: they are given the pseudo-terminal's name and nothing else.
+Prologix sessions, PyMeasure's PrologixAdapter, and prologix-gpib-async, through
+firmware/test/sim_board and its simulated HP 33120A at GPIB 10. Nothing of GPiBridge's own
+host code is between them and the firmware: they are given the pseudo-terminal's name and
+nothing else. (prologix-gpib-async is written for the Prologix GPIB-ETHERNET, so it gets a
+TCP port in front of the pseudo-terminal, as `ser2net` gives any serial adapter.)
 
     python3 compat_check.py          (make runs it after sim_board is built)
     make compat-venv                 once: a Python environment with the three libraries,
                                      in .venv here, which this script then uses by itself
 
-Needs pyvisa, pyvisa-py and pymeasure. Without them (and without .venv) it says SKIPPED and
-passes: a skipped check has not run. It runs each library against both boards (GPiBridge
-and GPiBridge Lite).
+Needs pyvisa, pyvisa-py, pymeasure and prologix-gpib-async. Without them (and without
+.venv) it says SKIPPED and passes: a skipped check has not run. It runs each library against
+both boards (GPiBridge and GPiBridge Lite).
 
 What this shows: the "++" layer and the bus engine suit both libraries (queries, a binary
 block holding every byte that must be escaped, serial poll, clear, trigger, ++auto 1, an
@@ -31,7 +33,7 @@ results = []
 
 def libraries():
     try:
-        import pymeasure, pyvisa, pyvisa_py, serial   # noqa: F401
+        import prologix_gpib_async, pymeasure, pyvisa, pyvisa_py, serial   # noqa: F401
         return True
     except ImportError:
         return False
@@ -167,18 +169,113 @@ def pymeasure_run():
         ad.close()
 
 
+# ---------------------------------------------------------------- prologix-gpib-async
+def tcp_bridge():
+    """A TCP port in front of the board's serial port; returns its number. One connection."""
+    import socket
+    import threading
+    import serial
+    srv = socket.socket()
+    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    srv.bind(('127.0.0.1', 0))
+    srv.listen(1)
+
+    def run():
+        conn, _ = srv.accept()
+        srv.close()
+        conn.settimeout(0.002)
+        ser = serial.Serial(LINK, timeout=0)
+        try:
+            while True:
+                try:
+                    d = conn.recv(4096)
+                    if not d:
+                        break
+                    ser.write(d)
+                except socket.timeout:
+                    pass
+                d = ser.read(4096)
+                if d:
+                    conn.sendall(d)
+        except (OSError, serial.SerialException):
+            pass
+        finally:
+            ser.close()
+            conn.close()
+    threading.Thread(target=run, daemon=True).start()
+    return srv.getsockname()[1]
+
+
+def prologix_async_run():
+    import asyncio
+    import prologix_gpib_async
+    from prologix_gpib_async import AsyncPrologixGpibEthernetController, EosMode
+    print('prologix-gpib-async %s' % getattr(prologix_gpib_async, '__version__', '?'))
+    port = tcp_bridge()
+
+    async def go():
+        async with AsyncPrologixGpibEthernetController('127.0.0.1', pad=10, port=port, timeout=1,
+                                                       eos_mode=EosMode.APPEND_LF) as dev:
+            ver = await dev.version()
+            check('version (++ver)', 'GPIB-USB' in ver, ver)
+            addr = await dev.get_address()
+            check('get_address (++addr)', addr.get('pad') == 10, addr)
+            check('get_eoi, get_eos_mode, get_read_after_write, get_eot (the queries)',
+                  (await dev.get_eoi()) is True and (await dev.get_eos_mode()) == EosMode.APPEND_LF
+                  and (await dev.get_read_after_write()) is False and (await dev.get_eot()) is False)
+            check('get_save_config: off, as it asked on connecting (++savecfg)', (await dev.get_save_config()) is False)
+            await dev.write(b'*IDN?')
+            idn = await dev.read()
+            check('write, read', b'33120A' in idn, idn.decode().strip())
+            await dev.write(b'APPL:SQU 2500,0.25,0')
+            await dev.write(b'APPL?')
+            a = await dev.read()
+            check('write APPL:SQU, then APPL?', a.startswith(b'"SQU 2.5') and b'+2.500000E-01' in a, a.decode().strip())
+            # (its read(character=...) sends "++read 44" and then waits for a line feed, which
+            # neither a Prologix nor a GPiBridge sends after such a read: not checked here)
+            stb = await dev.serial_poll()
+            check('serial_poll (++spoll)', stb == 64, stb)
+            check('test_srq (++srq)', (await dev.test_srq()) is False)
+            await dev.clear()
+            await dev.trigger()
+            await dev.ibloc()
+            await dev.interface_clear()
+            await dev.remote_enable(True)
+            await dev.write(b'*IDN?')
+            check('clear, trigger, ibloc, interface_clear, remote_enable, then a query', b'33120A' in await dev.read())
+            # a binary block: 500 points holding LF, CR, ESC and '+' bytes; the library escapes them
+            pts = [((k * 37) % 4095) - 2047 for k in range(500)]
+            pts[:8] = [10, 13, 27, 43, 0x070A, 0x070D, 0x071B, 0x072B]
+            blob = struct.pack('<500h', *pts)
+            await dev.set_eos_mode(EosMode.APPEND_NONE)         # the block's own bytes end it, with EOI
+            await dev.write(b'FORM:BORD SWAP')
+            await dev.write(b'DATA:DAC VOLATILE, #41000' + blob)
+            await dev.set_eos_mode(EosMode.APPEND_LF)
+            await dev.write(b'DATA:ATTR:POIN? VOLATILE')
+            n = await dev.read()
+            await dev.write(b'DATA:ATTR:AVER? VOLATILE')
+            avg = await dev.read()
+            check('a 1000-byte block with LF, CR, ESC and + bytes', int(float(n)) == 500
+                  and abs(float(avg) - sum(pts) / 500 / 2047) < 1e-6, '%s points, average %s' % (n.decode().strip(), avg.decode().strip()))
+            await dev.write(b'SYST:ERR?')
+            e = await dev.read()
+            check('no error after it', e.startswith(b'+0'), e.decode().strip())
+    asyncio.run(go())
+
+
 def main():
     if not libraries():
         # (.venv's python is a link to this one: tell them apart by the flag, not the path)
         if os.path.exists(VENV_PYTHON) and not os.environ.get('COMPAT_CHECK_IN_VENV'):
             return subprocess.call([VENV_PYTHON, '-W', 'ignore', os.path.abspath(__file__)],
                                    env=dict(os.environ, COMPAT_CHECK_IN_VENV='1'))
-        print('compat check: SKIPPED, it has not run (needs pyvisa, pyvisa-py and pymeasure: `make compat-venv`)')
+        print('compat check: SKIPPED, it has not run (needs pyvisa, pyvisa-py, pymeasure and prologix-gpib-async: '
+              '`make compat-venv`)')
         return 0
     if not os.path.exists(os.path.join(HERE, 'sim_board')):
         sys.exit('compat check: no sim_board here: run make')
     for lite in (False, True):
-        for run in (pyvisa_run, pymeasure_run):
+        for run in (pyvisa_run, pymeasure_run, prologix_async_run):
             p = board(lite)
             try:
                 run()

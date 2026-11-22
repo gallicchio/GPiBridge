@@ -27,6 +27,8 @@ below has the rules.
   - `tools/check_pins.py`: every symbol pin against its datasheet.
   - `tools/pcb_check.py`: DRC must report 0 items at every severity, with schematic
     parity.
+  - `tools/via_in_pad.py`: no pad within 0.15 mm of a via hole, whatever the net (DRC
+    cannot see a pad and a via of one net; solder drains into the hole).
   - `tools/check_plug.py`: the plug's contacts lie as on UsbGpib V2's working board.
   - `mfg/make_release.py` refuses to write a release when:
     - any part has no LCSC code;
@@ -59,6 +61,27 @@ below has the rules.
   the per-board steps for both; `--full` or `--lite` narrows it. Change GPiBridge's
   board and check the Lite still builds, and the other way round: they share the core.
 
+- **Rev B** (`REVB_SIZE.md`, 2026-11-21): `GPIBRIDGE_REV=B` in the environment makes the
+  generators and checks work on `hardware/GPiBridge_revB.*` (with `GPIBRIDGE_VARIANT=lite`,
+  `GPiBridgeLite_revB.*`), from `gen/placement_b.py` and `gen/routes_b.py`; the release goes
+  to `mfg/release-revB/` and `mfg/release-lite-revB/`. `python3 build.py --revb` runs the
+  steps for both rev B boards.
+  - **DRC exclusions are written by the generator, never clicked:** `gen/board.py`
+    `REVIEWED` names each one (kind, part, pad, the other part, why), `gen/project.py`
+    puts them in the project, and `tools/pcb_check.py` lists them apart and does not count
+    them. Add one only with its reason, after looking.
+  - **Read the maker's drawing of every connector**, whatever library its footprint came
+    from: rev B's vertical USB-C was first drawn from JLCPCB's land pattern without its
+    four plated shell slots (`mfg/footprint_check.py` read only round drills; it reads
+    slots now).
+  - Rev B's own footprints are in `hardware/lib/GPiBridgeB.pretty/` (`gen/library.py
+    --revb`). **Never add a footprint to rev A's folder**: KiCad reads the whole folder,
+    and every UUID in rev A's board changes.
+  - **After changing a generator that rev A shares, rebuild rev A in a copy and compare**
+    (schematic byte for byte; tracks, vias and footprints with their UUIDs). Not in
+    place where the KiCad is newer than the one the committed files were written by: it
+    rewrites their fills.
+
 ## Building
 
 ```sh
@@ -69,7 +92,8 @@ python3 build.py --only release    # one step
 Needs:
 - KiCad 10, found by `tools/kienv.py` (`$KICAD_APPRUN` or `$KICAD_APPIMAGE`);
 - Inkscape;
-- FreeCAD 0.19+ (`freecadcmd`);
+- FreeCAD 0.19+ (`freecadcmd`); on bell, FreeCAD 1.1.4 is `~/.local/bin/freecadcmd`, an unpacked
+  AppImage in `~/.local/freecad` (rev B's housing: `GPIBRIDGE_REV=B python3 enclosure/build.py`);
 - CMake and `arm-none-eabi-gcc` for the firmware. `firmware/fetch_sdk.sh` fetches the
   pinned Pico SDK (2.1.1).
 
@@ -81,12 +105,15 @@ themselves inside it.
 ```sh
 cd firmware && ./fetch_sdk.sh && cmake -S . -B build && cmake --build build -j
 make -C firmware/test              # test_prologix: the "++" layer and the engine against a simulated
-                                   # instrument; test_wire: the pin layer against the transceivers'
+                                   # instrument; test_usbtmc: the USBTMC front end the same way, the
+                                   # test playing the USB host, then again with four mistakes built in;
+                                   # test_wire: the pin layer against the transceivers'
                                    # function tables (no two drivers on a wire, nothing into unpowered
                                    # chips); sigrok_check.py: sigrok's IEEE-488 decoder reads the
                                    # simulated bus (needs sigrok-cli, else skipped); builds sim_board;
-                                   # compat_check.py: PyVISA (pyvisa-py) and PyMeasure drive sim_board
-                                   # through their own Prologix support (`make compat-venv` once, else skipped)
+                                   # compat_check.py: PyVISA (pyvisa-py), PyMeasure and prologix-gpib-async
+                                   # drive sim_board through their own Prologix support
+                                   # (`make compat-venv` once, else skipped)
 python3 bringup/run.py build       # all of it, into firmware/build-<this computer>/; use this on `bell`,
                                    # whose PATH puts Vitis's CMake 3.3 and an old arm-none-eabi-gcc first
 pytest bringup/                    # every bring-up step against sim_board, good boards and planted faults
@@ -97,6 +124,17 @@ pytest bringup/                    # every bring-up step against sim_board, good
   runs against it: `tools/gpibridge.py --port PTY ...`, `bringup/run.py --sim STEP`,
   lab-instrument-control's `Link(gpib=10, prologix=PTY)`. Run a host program against it
   before running it against a board.
+- **Windows programs run under Wine against `sim_board`** (`firmware/test/wine/`,
+  `make -C firmware/test wine-check`, on demand): EZGPIB, KE5FX's toolkit, Windows Python
+  with pyserial, PyVISA and PyMeasure. Wine maps every host serial device to a COM port
+  by itself: the harness runs everything in a bubblewrap sandbox and refuses to start if
+  any COM port reaches a real one. Never run a port-scanning Windows program outside it
+  with an adapter plugged in.
+  `wine_bench.py --gen SERIAL --counter SERIAL` runs the same programs, and this repository's
+  tools, on two real adapters with an HP 3325B and an HP 5370B. Wine still sees no real port:
+  `pty_tap.py` relays each `COMn` to one adapter, which it opens by its `/dev/serial/by-id/`
+  name. Name only adapters whose cabling Jason has given; the run drives both instruments
+  and parks both boards at the end.
 - **A check that says "skipped" has not run.** `sigrok_check.py` skipped itself on `bell`
   until sigrok-cli was installed there, and then failed 0 of 12 (`bringup/REVB.md` 2.3).
   The tools are in `~/.local/bin` now: `sigrok-cli`, `pulseview`, `picotool`,
@@ -105,13 +143,28 @@ pytest bringup/                    # every bring-up step against sim_board, good
 - `src/gpib.c`: the IEEE-488 handshakes and addressing. Every wait has a timeout. It
   looks for another controller before it takes the bus (`gpib_start()`).
 - `src/prologix.c`: the "++" command set. A data line past the buffer streams.
+- `src/usbtmc.c`: USBTMC and USB488 over the same engine (`++t usbtmc 1`), with no USB
+  stack in it, so `test/test_usbtmc.c` runs it. `src/usbtmc_usb.c` is its TinyUSB side:
+  only a board runs that (`tools/usbtmc_check.py`, on Linux).
 - `src/bringup.c`: `++t raw`, `++t lines`, `++t selftest`: the board as sixteen wires.
 - `src/hal_rp2350.c`: the pins, and the direction changes that keep the RP2354A and
   the transceivers from driving one wire. `test/test_wire.c` checks every change.
+- **One image runs every board** (0.6.0): at each start it reads R21 (GPiBridge or the
+  Lite) and the ID divider on GP29 (the revision; rev A's pin is bare), then rev B's
+  rails. Read `firmware/BOARD_ID.md` before changing any pin, R21, the GP29 divider or
+  the saved settings: it is the contract that keeps old firmware working on new boards
+  and new firmware on old ones. `make -C firmware/test` also runs `test_board` (the ID
+  at every tolerance corner; the settings' frozen layout) and `test_wire revb |
+  revb_lite | future | id_conflict`.
 - `src/capture*.c`: the bus capture on core 1, and its VCD.
-- `src/main.c`: USB, settings in flash, the failsafes, the optional console.
+- `src/main.c`: USB, settings in flash, the failsafes, the optional console, and which of
+  the two front ends (serial port, USBTMC) has the bus.
 - `src/usb_descriptors.c`: one serial port (or two with `++t console 1`), the reset
-  interface, the Microsoft OS 2.0 descriptors.
+  interface, the USBTMC interface (`++t usbtmc 1` after them, `2` before them), the
+  Microsoft OS 2.0 descriptors.
+- **The saved settings are `prologix_config`, kept only while its size stays the same.** A
+  new setting goes into its padding, or every board forgets `++t autostart 0` at the
+  update and takes the bus when plugged in (`prologix.h` has the assertion).
 - `test/sim_bus.c`: the simulated bus and instrument. Add a test there before changing
   the protocol code.
 
@@ -123,7 +176,11 @@ neither USB autosuspend nor ModemManager interferes.
 
 - `python3 tools/gpibridge.py list | status | info | selftest | lines | identify | idn N |
   ask N "Q?" | send N "CMD" | test N | capture N "Q?" FILE | bootsel | flash FILE.uf2 |
-  console-port on|off | console` (`--port PTY` for a simulated board)
+  console-port on|off | usbtmc 0|1|2 | console` (`--port PTY` for a simulated board)
+- `python3 tools/usbtmc_check.py [--address N]`: the USBTMC interface through Linux's
+  usbtmc driver, standard library alone; without `--address` nothing goes to the bus.
+- `python3 tools/gpib_report.py [--address N]`: what a computer sees of an adapter, into a
+  file, for `COMPATIBILITY.md`; pyserial alone, any system.
 - The firmware never needs the BOOT button:
   - `tools/gpibridge.py flash` sends `++t bootsel`, then `picotool load`;
   - `picotool reboot -f -u --vid 0x1209 --pid 0x0001` uses the reset interface (our IDs:

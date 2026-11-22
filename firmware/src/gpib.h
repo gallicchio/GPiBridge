@@ -30,6 +30,8 @@ enum {
 typedef struct {
     uint32_t bytes_out, bytes_in, timeouts, no_listener;
     uint32_t refused;      /* starts that found another controller on the bus and stood back */
+    uint32_t no_supply;    /* starts whose 5 V never came, and times it went while on (rev B on) */
+    uint32_t commands;     /* times something was addressed or commanded (ATN): who used the bus, and when */
 } gpib_counters;
 
 extern gpib_counters gpib_count;
@@ -41,6 +43,14 @@ extern uint8_t gpib_my_address;         /* ours, when we address ourselves to ta
  * else holds ATN, REN or IFC; force skips the look (a bus with a line stuck). */
 bool gpib_start(bool force);
 bool gpib_busy(void);                   /* the last start stood back for another controller */
+/* Why the bus is off after a start that did not take it (or after gpib_watch): one line of
+ * text for the log and ++t status; NULL when the last start took it */
+const char *gpib_refusal(void);
+/* On the bus, and the transceivers' 5 V gone (a board that can see it, rev B on): let go
+ * at once and power off.  True if it did.  For the main loop, between transfers; within a
+ * transfer every wait on the bus looks too, about every 10 ms, and ends it with GPIB_OFF. */
+bool gpib_watch(void);
+bool gpib_supply_failed(void);          /* the bus is off because the transceivers' 5 V did not come, or went */
 void gpib_stop(void);                   /* release everything, power off */
 bool gpib_powered(void);
 /* bring-up: the lines by hand, in one of the transceivers' four roles
@@ -59,6 +69,11 @@ gpib_status gpib_talk_byte(uint8_t b, bool eoi);
 /* ... or address it to talk and listen a byte at a time; gpib_idle() ends either */
 gpib_status gpib_listen_start(int pad, int sad);
 gpib_status gpib_listen_byte(uint8_t *b, bool *eoi);
+/* Addressed to talk (gpib_listen_start), is the instrument offering a byte now?  Tells it we
+ * are ready (NRFD released) and looks, without waiting: if not, NRFD stays released, so the
+ * byte may come at any time and gpib_listen_byte() then takes it.  For a caller that must
+ * not sit in a wait: a USBTMC read stays open for as long as the host likes (usbtmc.c). */
+bool gpib_listen_ready(void);
 /* address `pad` (and `sad` if >= 0) to listen, us to talk; then send data */
 gpib_status gpib_send_to(int pad, int sad, const uint8_t *data, size_t n, bool eoi_last);
 /* address `pad` to talk, us to listen; read until EOI (if stop_eoi), the byte

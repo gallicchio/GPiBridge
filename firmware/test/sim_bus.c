@@ -38,7 +38,11 @@ int sim_addr = SIM_ADDR;
 bool sim_present = true;
 uint8_t sim_status = 0x40;
 char sim_last_message[256];
-int sim_sdc_count, sim_get_count, sim_gtl_count;
+int sim_sdc_count, sim_get_count, sim_gtl_count, sim_llo_count;
+bool sim_no_eoi;
+uint64_t sim_answer_us;
+static uint64_t answer_at;
+void (*sim_on_idle)(void);
 bool sim_srq;
 unsigned long sim_bytes_in, sim_sum_in;  /* every data byte it took, and their sum */
 bool sim_last_eoi;                       /* the last message ended with EOI */
@@ -208,6 +212,8 @@ static const char *scpi(const char *msg, size_t len)
     return msg;                          /* not one of the 33120A's: as before, kept for ECHO? */
 }
 
+static uint64_t sim_clock(void);
+
 static bool printable(const char *msg, size_t len)
 {
     for (size_t i = 0; i < len; i++)
@@ -266,6 +272,7 @@ static void answer(const char *msg, size_t len)
         snprintf(outbuf, sizeof outbuf, "%s\n", a);
         outlen = strlen(outbuf);
         outpos = 0;
+        answer_at = sim_clock() + sim_answer_us;
     }
 }
 
@@ -297,6 +304,8 @@ static void command_byte(uint8_t b)
         sim_get_count++;
     } else if (m == GPIB_GTL && role == LISTEN) {
         sim_gtl_count++;
+    } else if (m == GPIB_LLO) {
+        sim_llo_count++;
     }
     if (spoll_mode && role == TALK)
         spoll_pending = true;
@@ -394,7 +403,7 @@ static void step(void)
     }
     switch (src) {
     case S_IDLE:
-        if (spoll_pending || outpos < outlen || sim_endless)
+        if (spoll_pending || (outpos < outlen && sim_clock() >= answer_at) || sim_endless)
             src = S_WAIT_NRFD;
         break;
     case S_WAIT_NRFD:
@@ -407,7 +416,7 @@ static void step(void)
                 dev[L_EOI] = false;
             } else {
                 dev_data = (uint8_t)outbuf[outpos];
-                dev[L_EOI] = outpos + 1 == outlen;
+                dev[L_EOI] = outpos + 1 == outlen && !sim_no_eoi;
             }
             dev[L_DAV] = true;
             src = S_WAIT_NDAC;
@@ -461,6 +470,15 @@ bool sim_lite;
 
 bool hal_lite(void) { return sim_lite; }
 bool hal_board_known(void) { return true; }
+/* the protocol tests' board: rev A, which has no ID and no rails (test_wire and sim_board
+ * have the real pin layer, hal_rp2350.c, with every board) */
+const char *hal_board_name(void) { return sim_lite ? "GPiBridge Lite rev A" : "GPiBridge rev A"; }
+char hal_board_rev(void) { return 'A'; }
+void hal_board_json(char *json, size_t n) { snprintf(json, n, ",\"rev\":\"A\",\"id\":\"none\""); }
+bool hal_rails(hal_rails_mv *r) { (void)r; return false; }
+bool hal_supply_up(void) { return true; }
+bool hal_supply_lost(void) { return false; }
+int hal_bus5v_mv(void) { return -1; }
 
 void hal_init(void)
 {
@@ -547,7 +565,11 @@ void hal_delay_us(uint32_t us)
     now += us;
     step();
 }
-void hal_idle(void) {}
+void hal_idle(void)
+{
+    if (sim_on_idle)
+        sim_on_idle();
+}
 #endif
 
 void sim_reset(void)
@@ -562,7 +584,10 @@ void sim_reset(void)
     sim_bytes_in = sim_sum_in = 0;
     gen_reset();
     sim_last_message[0] = 0;
-    sim_sdc_count = sim_get_count = sim_gtl_count = 0;
+    sim_sdc_count = sim_get_count = sim_gtl_count = sim_llo_count = 0;
+    sim_no_eoi = false;
+    sim_answer_us = answer_at = 0;
+    sim_on_idle = NULL;
     sim_present = true;
     sim_addr = SIM_ADDR;
     sim_busy_us = busy_until = 0;
