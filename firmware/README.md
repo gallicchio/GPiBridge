@@ -1,6 +1,6 @@
 # GPiBridge firmware
 
-Version 0.6.0, for every GPiBridge and GPiBridge Lite, rev A, rev B and the boards to
+Version 0.6.3, for every GPiBridge and GPiBridge Lite, rev A, rev B and the boards to
 come: one image runs them all, and decides at every start which it is on
 (`BOARD_ID.md`, the contract every board keeps). C on the
 Pico SDK 2.1.1 and TinyUSB. It builds and passes its host tests, and the bring-up's
@@ -9,7 +9,11 @@ steps and lab-instrument-control's HP 33120A driver run against it on a simulate
 six instruments in `../README.md`. 0.5.0 (2026-11-20) adds the USBTMC interface, which
 has run on board A1 with the bus off and not yet with an instrument
 (`../COMPATIBILITY.md`). 0.6.0 (2026-11-21) reads rev B's ID and rails, and checks
-rev B's transceiver supply before it drives them; on rev A it does what 0.5.0 did.
+rev B's transceiver supply before it drives them; on rev A it does what 0.5.0 did. 0.6.1
+(2026-11-21) shows DSR and DCD on the serial port always, which Windows shows as CTS, so
+EZGPIB finds the adapter with nothing set (`../COMPATIBILITY.md`, "On Windows 10").
+0.6.2 and 0.6.3 (the same night) fix USBTMC's SRQ and its TermChar, found with instruments
+(`../COMPATIBILITY.md`, "USBTMC with instruments").
 `test/sim_board` does not run `main.c` or `usbtmc_usb.c` (USB, flash, watchdog): the two
 bugs A1 found on its first morning were both there (`../bringup/REVB.md` 2.8, 2.9), and
 so were the two things USBTMC's hosts taught (2.16).

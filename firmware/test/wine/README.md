@@ -40,8 +40,8 @@ not opened. The modem lines a program sees are the ones Linux reports for that a
 
 **What Wine cannot show.** Wine gives a Windows program's COM port to Linux's tty driver.
 So nothing here says what Windows's own `usbser.sys` reports for CTS, DSR or DCD on a
-real GPiBridge, which is the open question for EZGPIB. That needs a Windows PC
-(`COMPATIBILITY.md`, part A).
+real GPiBridge. A Windows 10 PC answered that on 2026-11-21: CTS when the device signals
+DSR, which firmware 0.6.1 does always (`COMPATIBILITY.md`, "On Windows 10").
 
 ## Safety
 

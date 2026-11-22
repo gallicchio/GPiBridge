@@ -2726,3 +2726,321 @@ board never comes up on USB, and leave them off after that. Your call.
 
 Recorded in `bringup/REVB.md` 1.9 and 1.10, `enclosure/README.md`, `REVB_SIZE.md`; the
 renders in `docs/images/revb_housing*.png` are redrawn.
+
+## Prompt 59
+
+Commit
+
+## Response 59 2026-11-21 18:00 Claude Opus 5.5
+
+Committed, nothing pushed:
+- GPiBridge `45cdb1b`: everything since `3fdeadd` (Prompts 55-58).
+- lab-instrument-control `e4aa583`: its copy of `60-gpibridge.rules`, the same bytes as
+  `tools/60-gpibridge.rules`.
+- OpticsPCBs `5d3e620`: `CLAUDE_PCB.md` sections 34 and 35.
+
+Left out on purpose: `photos/`. This entry waits for the next commit.
+
+## Prompt 60
+
+With this raspberry pi architecture, how much else would it take to add WiFi? Ethernet? PoE?
+
+## Response 60 2026-11-21 19:22 Claude Opus 5.5
+
+**WiFi is a small addition in parts, a larger one in firmware, and its risk is the antenna.
+Ethernet changes the product's shape. PoE adds an isolated supply on top of Ethernet. All
+three work today, with no change to the board, through a Raspberry Pi.**
+
+- **WiFi:**
+  - Parts: Raspberry Pi's RM2 module, the Pico 2 W's radio (CYW43439). It costs $4,
+    measures 14.5 x 16.5 x 2.55 mm, is certified as a module, and the Pico SDK drives it,
+    lwIP included.
+  - Pins: 4. Rev B uses 29 of the RP2354A's 30 GPIOs, and only GP18 is free. The UART
+    (GP16-17) and GP28's +1V1 monitor would give up theirs, or the board moves to the
+    RP2354B (48 GPIOs, 10 x 10 mm).
+  - Power: 271 mA while transmitting. The XC6206 (200 mA, 50 mA already used) becomes a
+    small buck converter.
+  - Risk: the antenna would sit about a centimetre from the instrument's metal back panel,
+    and the module wants metal kept clear of it. Test a Pico 2 W where a GPiBridge sits
+    before drawing anything.
+- **Ethernet:**
+  - Parts: a WIZnet W5500 (7 x 7 mm; MAC, PHY and TCP/IP in one chip), a 25 MHz crystal
+    and an RJ45 jack with its magnetics. WIZnet's W5500-EVB-Pico2 pairs it with the RP2350.
+  - Pins and power: 4-6 pins, about 130 mA.
+  - Size: the jack is about 16 x 21 x 13.5 mm, about as wide as the board and taller than
+    the whole 10.5 mm housing. So it means a box of its own, like Prologix's.
+- **PoE:**
+  - Parts: Ethernet's, plus a PoE-ready jack and an isolated powered-device module, such
+    as Silvertel's Ag9905M (36-57 V in, 5 V 1.8 A out, 1500 V isolation,
+    21 x 14 x 8 mm). A diode-OR with USB's 5 V lets both be plugged in.
+  - Why isolated: 802.3 requires it, and GPIB's ground is the instrument's chassis, and so
+    mains earth.
+- **Firmware, for WiFi or Ethernet:**
+  - A network front end beside the serial port and USBTMC, speaking Prologix
+    GPIB-ETHERNET's protocol ("++" over TCP port 1234). pyvisa-py already reads it
+    (`PRLGX-TCPIP`).
+  - VXI-11, for NI-VISA and Keysight VISA, is several times that work.
+  - The WiFi credentials need a flash sector of their own: the saved settings' layout is
+    frozen.
+  - The SDK's WiFi offers only password (PSK) networks; I found no WPA2-Enterprise or
+    eduroam support.
+  - Neither protocol has a password, so keep it on a lab network.
+- **No board change:** a Raspberry Pi with the GPiBridge on its USB, running `ser2net` on
+  TCP port 1234.
+  - A Zero 2 W for WiFi (Linux handles WPA2-Enterprise), any Pi for Ethernet, a Pi with a
+    PoE HAT for PoE.
+  - Recommended first, to learn whether network access gets used.
+
+## Prompt 61
+
+If i plug the two modules that are currently plugged into bell into a windows laptop instead,
+how would I set it uo to allow you to log in and test the windows compatibility on the
+laptop? This would be a lab laptop with a shared login and no important data.
+
+## Response 61 2026-11-21 19:40 Claude Opus 5.5
+
+**By SSH from bell, with a key made for this alone.** bell now has
+`~/.ssh/gpibridge_lab_laptop` (ed25519). One PowerShell script, run as Administrator on the
+laptop with the shared account logged in at the screen (sent as a file; not in the
+repository):
+- turns on Windows's own OpenSSH Server, now and at every start;
+- logins by key only, never the shared password;
+- puts bell's public key in the shared account's own key file;
+- opens port 22 to the lab instrument network only;
+- keeps the laptop awake on mains power;
+- prints the user name, Windows version, address and host-key fingerprint to send back.
+
+**Jason's part:**
+- move A2 (on the 3325B) and L1 (on the 5370B) from bell to the laptop;
+- plug the laptop into the lab instrument network;
+- run the script, and send the four lines;
+- leave the laptop logged in and unlocked during the tests, and don't touch it;
+- say whether the cabling is still the 3325B's MAIN SIGNAL into the 5370B's STOP.
+
+**Claude's part:**
+- copy the same checksummed downloads from bell, so no browser downloads are needed;
+- the tests over SSH: what `usbser.sys` reports for CTS, DSR and DCD (the open question),
+  Windows's Python with pyserial, PyVISA and PyMeasure, and the repository's tools;
+- EZGPIB and KE5FX's programs on the logged-in desktop through scheduled tasks, with
+  screenshots;
+- park both boards at the end.
+
+Running Claude Code on the laptop instead would put someone's Claude login on a shared
+machine and start without this session's context.
+
+## Prompt 62
+
+Our session got interrupted when this computer (bell) spontaneously logged me out. What
+happened within the last hour that might have caused that? Look at the system logs. Then pick
+up where we left off. See if you can talk to the GPiBridge devices connected to the
+instruments. Then remind me of the instructions to run the gpibridge_laptop_ssh.ps1 on a
+windows laptop.
+
+## Response 62 2026-11-21 21:25 Claude Opus 5.5
+
+**The logout was a GPU fault; the reboot after it came from the Software Updater.**
+- 20:32:13: Chromium's GPU process hit a page fault on bell's integrated graphics (AMD
+  Raphael). gnome-shell's work timed out behind it, and the driver reset the whole GPU.
+- 20:32:21: the reset succeeded, but gnome-shell lost its graphics context and exited.
+  Every window went with it, the terminal running Claude Code included. Session 2 logged out
+  at 20:32:23.
+- 20:32:35: logged in again. 20:33:38: the Software Updater installed kernel 7.0.0-44, fwupd,
+  GTK 4 and WebKit. 20:34:56: Restart was chosen. bell was up again at 20:37.
+- It is the first GPU reset in the journal since 10-21. If it happens again, turn off
+  Chromium's graphics acceleration.
+
+**The boards:** all three answer on 0.6.0, parked. They stayed powered through the reboot
+(5.5 h up).
+- A2 on the 3325B (17): serial poll 0, `ID?` HP3325B, `IFR` FR01000000.000HZ.
+- L1 on the 5370B (3): serial poll 0. No reading came back, as expected with the 3325B
+  left at 1 mVpp, which triggers nothing.
+- A1: still on USB alone. All three parked again; the claims were taken (read-only) and
+  released.
+
+**The laptop:** nothing from before the crash was lost. The script
+(`temp_gitignore/gpibridge_laptop_ssh.ps1`, 3,176 bytes, bell's key) is unchanged since
+20:13. The folder is untracked but not ignored. The 64 GB stick was mounted for 11 s at 21:10
+and pulled without ejecting; plugging it in again failed (USB error -71).
+
+## Prompt 63
+
+I plugged A1 into the 3rd timing instrument like yesterday. All 3 GPiBridge units are plugged
+into a USB hub and plugged into the laptop. Running the script gives:
+user:     DESKTOP-...\<shared account>
+windows:  Microsoft Windows 10 Enterprise 10.0.19045
+address:  (the lab network)
+host key: 256 SHA256:... (ED25519)
+
+## Prompt 64 (while Claude was working)
+
+All of the BNCs on the 3 instruments are as before. The fun numbers and picosecond timing
+should work.
+
+## Prompt 65 (while Claude was working)
+
+Is there anything that would be helpful for me to do with the connection before I go home?
+
+## Response 65 2026-11-21 22:00 Claude Opus 5.5
+
+Logged in by key; the host key matched the fingerprint sent. COM3 = A2 (3325B), COM4 = A1
+(5316B), COM5 = L1 (5370B), on `usbser.sys` with nothing installed. **First answer: Windows 10
+shows CTS off on all three at `++t compat 0`, and on (with DSR and DCD) at `++t compat 1`.**
+The first open after a plug-in saw CTS off for 10-14 ms.
+
+The one thing for Jason: EZGPIB's debug window on the laptop's screen (driving the desktop
+from SSH, a scheduled task with keys and screenshots, was refused by Claude Code's auto-mode
+check). Leave the laptop on mains with the lid open.
+
+## Prompt 66
+
+For COM3, the debug window does say, "Asserted CTS has been detected". Then it says "Send
+++auto 0 command" and "Send ++ver command" and "Received answer: Prologix GPIB-USB Controller
+version 6.107. I closed EZGPIB.
+
+## Prompt 67 (while Claude was working)
+
+Why do we need to do all of this funny business with CTS? Isn't there a way to write the
+firmware so that it comes up as maximally useful and maximally compatible without any
+waiting?
+
+## Response 67 2026-11-21 22:10 Claude Opus 5.5
+
+Yes. EZGPIB was written for the Prologix's FTDI chip, which has a real CTS; a USB CDC port has
+none, and Windows 10 makes CTS from DSR, which the board can send. 0.6.0 sent DSR only under
+`++t compat 1`, only once a program opened the port, and on an endpoint Windows polls every
+16 ms. The fix: DSR and DCD always, queued at configuration, the endpoint polled every 1 ms;
+`++t compat` keeps only the `++ver` string, which neither program needs any more.
+
+## Prompt 68 (while Claude was working)
+
+Yes, make it as 0.6.1. In general, I want as little bothering with firmware and settings and
+everything else as possible. The goal is to hand 20 of these to colleagues in chemistry,
+physics, and EE and have it just work with whatever software and OSes they use with as little
+configuration and updating and changing parameters as possible. Always feel free to update the
+firmware on these development units.
+
+## Response 68 2026-11-21 22:35 Claude Opus 5.5
+
+**Windows 10 works, and from 0.6.1 with nothing set.** All three boards run 0.6.1, parked; the
+claims are released; nothing is for Jason to do.
+
+- **The CTS question, answered:** Windows 10's `usbser.sys` shows CTS exactly when the device
+  signals DSR. EZGPIB, unpatched, found A2 with DSR on. The AR488 patch is wrong for a
+  GPiBridge.
+- **0.6.1:** DSR and DCD on the GPIB port always (not the console port), the notification
+  endpoint polled every 1 ms, bcdDevice 0x0220, `++t compat` for `++ver` alone. Host tests
+  and `pytest bringup/` (73) passed first. Flashed from the laptop by copying the `.uf2` to the
+  `RP2350` drive: about 2 s each, the same COMn back. CTS now on at every open, the first after
+  a plug-in within 0.8-1.2 ms (0.6.0: 10-14 ms, and only with compat 1).
+- **Run on Windows 10** (0.6.0, then 0.6.1 with nothing set): KE5FX's QUERY, TALK and
+  5370.EXE; Windows Python with pyserial, PyVISA and PyMeasure 7 of 7; the fun numbers on all
+  three instruments 15 of 15 on each counter; `cable_delay.py` -3.002 ns (52 ps one edge);
+  `gpibridge.py list` found all three by serial number; `gpib_report.py` and the 3325B, 5370B
+  and 5316B examples. USBTMC: "GPiBridge USBTMC", problem code 28 (no VISA on the laptop).
+- **Not yet:** EZGPIB by eye on 0.6.1; Linux and macOS on hardware with 0.6.1; Windows 11; a
+  VISA on Windows; python.org's installer and pip as the README's step 1.
+- Recorded in `COMPATIBILITY.md` ("On Windows 10", the CTS question), `README.md`,
+  `HANDBOOK.md`, `bringup/REVB.md` 2.18, `bringup/BRINGUP_LOG.md`, `PLAN.md`,
+  `firmware/README.md`, `firmware/BOARD_ID.md`. Nothing committed.
+
+## Prompt 69
+
+I am still here. Should I unplug the hub with the 3 GPiBridges, plug it back in, open EZGPIB,
+and look at the debug window? Actually, I'd like to give you permission to drive this because
+I'm curious how it works and this laptop is almost never booted into windows. Drive it and I'll
+watch. I don't know if I have a Windows 11 laptop, but keep that (and MacOS) on the todo list.
+I don't know what "A VISA on Windows; this laptop has none." After things look good in EZGPIB,
+I'll plug the hub back into this computer (bell) and let you test 0.6.1 on Linux.
+
+## Prompt 70 (while Claude was working)
+
+I see the screen occasionally blink, but I don't see any new windows. (Then:) There we go.
+
+## Response 70 2026-11-21 23:00 Claude Opus 5.5
+
+**EZGPIB works on 0.6.1 with nothing set, and 0.6.1 works on Linux.** All three boards
+parked on 0.6.1 on `bell`; claims released; nothing for Jason to do.
+
+- **The desktop, driven from bell:** one-off scheduled tasks on the logged-in desktop (start a
+  program, send keys, screenshot; the blinks). Jason unplugged and replugged the hub; EZGPIB
+  was the first program to open the ports: it checked COM5 (L1) first, "Asserted CTS has been
+  detected", and took it. Its Run (F9) of a three-line script read the 5370B three times:
+  1,618,033.955, .957, .945 Hz for the 3325B's 1,618,033.989. EZGPIB's own `Standard.488` put
+  back; the script kept as `GPiBridge_5370B.488`; the task removed.
+- **VISA:** the standard instrument-I/O library (NI-VISA, Keysight IO Libraries) under
+  LabVIEW, MATLAB's Instrument Control Toolbox, NI MAX and many makers' programs. With one
+  installed, the USBTMC mode would show the instrument itself as a USB instrument. The laptop
+  has none. On the to-do list with Windows 11 and macOS.
+- **Linux on 0.6.1** (the hub on `bell`): CTS, DSR, DCD on, `clocal` kept; `run.py flash`
+  passed on all three (`STATUS.md` now says 0.6.1's flash); fun numbers 15 of 15 on both
+  counters; `cable_delay.py` -2.948 ns; Windows programs under Wine 15 of 15 over two runs.
+- Recorded in `COMPATIBILITY.md`, `bringup/REVB.md` 2.18, `bringup/BRINGUP_LOG.md`. Nothing
+  committed.
+
+## Prompt 71
+
+To what extent have we tested the USBTMC mode? How much of that can be done from here on bell?
+
+## Response 71 2026-11-21 23:05 Claude Opus 5.5
+
+Never with an instrument: `test_usbtmc` in simulation, A1 with the bus off on Linux (the kernel's
+driver, python-usbtmc, pyvisa-py in layout 2), and tonight Device Manager on Windows (code 28, no
+VISA). From bell: queries through the kernel's driver with the three instruments, USB488's status
+byte, SRQ, REN/LLO/GTL, trigger and clear checked against the bus capture, python-usbtmc and
+PyVISA with instruments, speed. Vendor VISAs need root installs (Linux) or the Windows laptop;
+macOS a Mac. USBTMC being off unless set is itself a zero-configuration question.
+
+## Prompt 72
+
+Give me the commands to do the root installs here on Linux. Then I'd like you to test as much of
+that as you can with the 3 real pieces of hardware.
+
+## Prompt 73 (while Claude was working)
+
+I installed R&S VISA, but I agree that the others should be done on Windows another time.
+
+## Prompt 74 (while Claude was working)
+
+I don't have a good sense for how to resolve the "make it work everywhere for everyone without
+anyone having to change any configurations". If you have ideas, I'd be happy to consider them. In
+the mean time, you have the 3 GPiBridge modules and the 3 instruments they are attached to. Do
+whatever firmware development and debugging that would be helpful to make this the best damn GPIB
+USB interface out there (especially for the price).
+
+## Prompt 75 (while Claude was working)
+
+The 3325B seems to act differently than the others. Of the instruments I have available, which
+set would provide the widest range of testing for firmware development?
+
+## Prompt 76 (while Claude was working)
+
+Keep going with everything else as you answer my questions.
+
+## Response 76 2026-11-22 00:15 Claude Opus 5.5
+
+**USBTMC now works with real instruments, and two firmware faults it showed are fixed (0.6.2,
+0.6.3).** All three boards parked on 0.6.3, USBTMC off again as before; instruments local; claims
+released.
+
+- **Installs:** R&S VISA 5.12.9 (downloaded and read before Jason installed it: `ldconfig`, a udev
+  rule for R&S's own vendor ID, libusb). NI-VISA: unsupported on Ubuntu 26.04, a kernel module
+  that Secure Boot would need a key enrolled for, an apt repository; better on Windows. Keysight:
+  later, on Windows.
+- **With instruments:** Linux's driver 15 of 15 on each (`usbtmc_check.py --query --termchar`);
+  REN, LLO, GTL, GET, SDC seen in the capture; SRQ on the interrupt endpoint. R&S VISA 12 of 12
+  (SRQ as a VISA event, fun numbers entirely over USBTMC). python-usbtmc and pyvisa-py as far as
+  their libraries go.
+- **0.6.2:** a held SRQ status byte stopped every later SRQ. **0.6.3:** a TermChar ends the
+  message (python-usbtmc read a free-running 5370B for ever). Host tests first, both caught by new
+  checks that the old code fails.
+- **The 3325B:** pre-488.2; a device clear presets it (1 kHz, 1 mVpp), which first looked like two
+  counter failures. The 5316B wants a line feed after each command.
+- **Instruments for the widest testing:** the SR830, Keithley 2000, 33250A and an HP 87xx VNA, on
+  one GPIB chain with the 5370B and the Prologix: big binary reads and writes, streaming, triggers,
+  SRQ among several, multi-device addressing, a second controller.
+- **Zero-configuration ideas** (`bringup/REVB.md` 2.19): find the instrument's address by itself;
+  USBTMC on by default once Windows is checked; LF ends messages of instruments never seen to send
+  EOI.
+- Recorded in `COMPATIBILITY.md` ("USBTMC with instruments"), `HANDBOOK.md`, `bringup/REVB.md`
+  2.19, `bringup/BRINGUP_LOG.md`, `PLAN.md`, `firmware/README.md`, `firmware/BOARD_ID.md`;
+  `tools/usbtmc_check.py` takes `--query` and `--termchar`. Nothing committed.

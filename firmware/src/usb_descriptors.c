@@ -59,13 +59,14 @@ enum { STR_LANG = 0, STR_MANUFACTURER, STR_PRODUCT, STR_SERIAL, STR_GPIB, STR_CO
 #define TUD_RPI_RESET_DESC_LEN 9
 #define MAX_POWER_MA 300            /* the transceivers at most 220, the rest about 50 */
 
-/* bcdDevice: 0x0210 for this descriptor set (0.5.0 made the notification endpoints 16
- * bytes; until then 0x0200), plus the layout: bit 0 the console, bits 1-2 "++t usbtmc".
+/* bcdDevice: 0x0220 for this descriptor set (0.6.1 polls the GPIB port's notification
+ * endpoint every 1 ms; 0.5.0 made the notification endpoints 16 bytes, 0x0210; until then
+ * 0x0200), plus the layout: bit 0 the console, bits 1-2 "++t usbtmc".
  * Windows keeps what it has read of a device (its Microsoft OS descriptors among it) by
  * vendor, product and bcdDevice; the reset interface's number in those descriptors moves
  * with the layout, so each layout, and each change of descriptors, must have its own
- * number.  Bump the 0x0210 whenever a descriptor changes. */
-#define BCD_DEVICE 0x0210
+ * number.  Bump the 0x0220 whenever a descriptor changes. */
+#define BCD_DEVICE 0x0220
 static tusb_desc_device_t device = {
     .bLength = sizeof(tusb_desc_device_t),
     .bDescriptorType = TUSB_DESC_DEVICE,
@@ -92,7 +93,26 @@ static tusb_desc_device_t device = {
 #define TMC_ITF_DESC(itf) \
     TUD_USBTMC_IF_DESCRIPTOR((itf), 3, STR_TMC, TUD_USBTMC_PROTOCOL_USB488), \
     TUD_USBTMC_BULK_DESCRIPTORS(EP_TMC_OUT, EP_TMC_IN, 64), TUD_USBTMC_INT_DESCRIPTOR(EP_TMC_INT, 8, 4)
-#define CDC_GPIB_DESC(itf) TUD_CDC_DESCRIPTOR((itf), STR_GPIB, EP_GPIB_NOTIF, NOTIF_SIZE, EP_GPIB_OUT, EP_GPIB_IN, 64)
+/* TinyUSB's TUD_CDC_DESCRIPTOR (same length, TUD_CDC_DESC_LEN), but with the notification
+ * endpoint polled every 1 ms instead of 16.  Windows's usbser.sys starts reading that endpoint
+ * when a program opens the port, and shows CTS off until the DSR there reaches it: on 0.6.0
+ * the first open after a plug-in saw CTS off for its first 10-14 ms (the lab laptop,
+ * 2026-11-21), long enough for a program that checks CTS at once to pass the adapter by. */
+#define CDC_DESCRIPTOR_FAST_NOTIF(_itfnum, _stridx, _ep_notif, _ep_notif_size, _epout, _epin, _epsize) \
+    8, TUSB_DESC_INTERFACE_ASSOCIATION, _itfnum, 2, TUSB_CLASS_CDC, CDC_COMM_SUBCLASS_ABSTRACT_CONTROL_MODEL, \
+        CDC_COMM_PROTOCOL_NONE, 0, \
+    9, TUSB_DESC_INTERFACE, _itfnum, 0, 1, TUSB_CLASS_CDC, CDC_COMM_SUBCLASS_ABSTRACT_CONTROL_MODEL, \
+        CDC_COMM_PROTOCOL_NONE, _stridx, \
+    5, TUSB_DESC_CS_INTERFACE, CDC_FUNC_DESC_HEADER, U16_TO_U8S_LE(0x0120), \
+    5, TUSB_DESC_CS_INTERFACE, CDC_FUNC_DESC_CALL_MANAGEMENT, 0, (uint8_t)((_itfnum) + 1), \
+    4, TUSB_DESC_CS_INTERFACE, CDC_FUNC_DESC_ABSTRACT_CONTROL_MANAGEMENT, 6, \
+    5, TUSB_DESC_CS_INTERFACE, CDC_FUNC_DESC_UNION, _itfnum, (uint8_t)((_itfnum) + 1), \
+    7, TUSB_DESC_ENDPOINT, _ep_notif, TUSB_XFER_INTERRUPT, U16_TO_U8S_LE(_ep_notif_size), 1, \
+    9, TUSB_DESC_INTERFACE, (uint8_t)((_itfnum) + 1), 0, 2, TUSB_CLASS_CDC_DATA, 0, 0, 0, \
+    7, TUSB_DESC_ENDPOINT, _epout, TUSB_XFER_BULK, U16_TO_U8S_LE(_epsize), 0, \
+    7, TUSB_DESC_ENDPOINT, _epin, TUSB_XFER_BULK, U16_TO_U8S_LE(_epsize), 0
+#define CDC_GPIB_DESC(itf) \
+    CDC_DESCRIPTOR_FAST_NOTIF((itf), STR_GPIB, EP_GPIB_NOTIF, NOTIF_SIZE, EP_GPIB_OUT, EP_GPIB_IN, 64)
 #define CDC_CONSOLE_DESC(itf) \
     TUD_CDC_DESCRIPTOR((itf), STR_CONSOLE, EP_CONSOLE_NOTIF, NOTIF_SIZE, EP_CONSOLE_OUT, EP_CONSOLE_IN, 64)
 #define ONE_LEN (TUD_CONFIG_DESC_LEN + TUD_CDC_DESC_LEN + TUD_RPI_RESET_DESC_LEN)

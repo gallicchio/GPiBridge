@@ -1,7 +1,8 @@
 /* modem_shim.c: modem lines for a pseudo-terminal, for Windows programs run under Wine.
  *
  * A GPiBridge on Linux is a cdc-acm port, whose driver answers TIOCMGET with CTS always
- * on, and DSR and DCD as the adapter signals them (++t compat 1 raises both).  sim_board
+ * on, and DSR and DCD as the adapter signals them (always from 0.6.1; with ++t compat 1
+ * on 0.5.0 to 0.6.0).  sim_board
  * is a pseudo-terminal instead, which has no modem lines at all: TIOCMGET fails, so a
  * Windows program's GetCommModemStatus() fails under Wine, and EscapeCommFunction(SETRTS)
  * and the like fail too.  This library, put in front of Wine with LD_PRELOAD, answers

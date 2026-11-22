@@ -148,6 +148,8 @@ static bool apply(void)
 /* ---- to the instrument ------------------------------------------------------- */
 static void bus_begin(void)
 {
+    srq_held = false;                   /* the program is talking to the instrument again: a byte our SRQ poll
+                                           took is history, and READ_STATUS_BYTE polls afresh */
     gpib_timeout_us = WRITE_TIMEOUT_US;
     gpib_status s = gpib_talk_start(tpad, tsad);
     if (s == GPIB_OK) {
@@ -258,6 +260,7 @@ void tmc_out_packet(const uint8_t *p, size_t n)
             n -= HEADER;
         } else if (good && p[0] == MSG_REQUEST_IN && mstate != M_BUS) {
             /* (one that comes while an older answer is still queued waits for that to go) */
+            srq_held = false;           /* (as in bus_begin: a request that comes later than the SRQ) */
             req = true;
             rtag = p[1];
             rsize = size;
@@ -367,6 +370,13 @@ static void read_answer(void)
         return;                         /* the host gave the read up meanwhile: nothing goes back */
     if (s != GPIB_OK)
         eom = true;
+    /* The host's TermChar ends the message, as GPIB's EOS byte does (NI-488.2 reports END at
+     * it): a host that reads until EOM (python-usbtmc) stops there too, as one that looks at
+     * the TermChar bit (Linux's driver, R&S VISA) already did.  Until 0.6.2, EOM came with
+     * EOI alone, and python-usbtmc read a talker that never stops (a 5370B in free run, a
+     * 5316B) for ever (2026-11-21). */
+    if (term)
+        eom = true;
     if (eom) {
         gpib_idle();
         listening = mid_answer = false;
@@ -386,12 +396,17 @@ static void srq_work(void)
      * merely asked our capabilities: Linux's does, at every plug-in), and never while the
      * serial port is looking after SRQ itself: its ++spoll would find the byte gone
      * (reviewer S2) */
-    if (!active || prologix_srq_recent() || srq_held || mstate == M_BUS || mid_answer || !gpib_srq())
+    /* A new request while an earlier one's byte is still held for READ_STATUS_BYTE is
+     * polled and reported too, its byte in the earlier one's place: a program that took the
+     * notification and never asked for the byte (it read the data, or it ended) must not
+     * leave every later request unheard (0.6.1 and before: A1 on an HP 5316B, 2026-11-21). */
+    if (!active || prologix_srq_recent() || srq_unsent || mstate == M_BUS || mid_answer || !gpib_srq())
         return;
     uint64_t now = io->us();
     if (now < srq_next)
         return;
-    srq_next = now + 500000;            /* an SRQ that is not ours (another instrument's): look again later */
+    srq_next = now + 500000;            /* a poll that fails, or an SRQ that is not ours (another
+                                           instrument's): look again later */
     uint8_t stb = 0;
     gpib_timeout_us = read_tmo_us();
     gpib_status s = gpib_serial_poll(tpad, tsad, &stb);
@@ -402,6 +417,7 @@ static void srq_work(void)
     }
     last_stb = stb;
     if (stb & RQS) {
+        srq_next = now + 20000;         /* ours: its next request is heard at once, but no faster than this */
         srq_stb = stb;
         srq_held = true;
         srq_unsent = tmc_fault != TMC_FAULT_SRQ_LOST && !io->notify(0x81, stb);

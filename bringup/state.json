@@ -16,8 +16,8 @@
      "ok": true
     },
     "flash": {
-     "at": "2026-11-21 15:49:28",
-     "file": "results/2026-11-21/154928_flash_L1.json",
+     "at": "2026-11-21 23:52:14",
+     "file": "results/2026-11-21/235214_flash_L1.json",
      "ok": true
     },
     "plug": {
@@ -43,8 +43,8 @@
      "ok": true
     },
     "flash": {
-     "at": "2026-11-19 13:44:40",
-     "file": "results/2026-11-19/134440_flash_A1.json",
+     "at": "2026-11-21 23:52:07",
+     "file": "results/2026-11-21/235207_flash_A1.json",
      "ok": true
     },
     "gen": {
@@ -80,8 +80,8 @@
      "ok": true
     },
     "flash": {
-     "at": "2026-11-21 15:49:18",
-     "file": "results/2026-11-21/154918_flash_A2.json",
+     "at": "2026-11-21 23:52:00",
+     "file": "results/2026-11-21/235200_flash_A2.json",
      "ok": true
     },
     "plug": {

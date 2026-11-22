@@ -466,10 +466,8 @@ static void tether_command(void)
         if (argc == 2) {
             reply("%d", prologix_cfg.compat_ver);
         } else if (number(argv[2], 0, 1, &v)) {
-            prologix_cfg.compat_ver = v;
+            prologix_cfg.compat_ver = v;     /* ++ver alone: DSR and DCD are on always (0.6.1) */
             changed();
-            if (io->compat)
-                io->compat(v);
         }
     } else if (!strcmp(what, "trace") && argc > 2 && number(argv[2], 0, 1, &v)) {
         trace = v;

@@ -121,7 +121,7 @@ So that firmware written before a board still runs it:
 | firmware | rev A | rev B | a later board that keeps this contract |
 |---|---|---|---|
 | 0.4.5 to 0.5.0 | as designed | runs: same map, same R21. Calls itself "rev A", reads no rails, does not check the 5 V | runs, as on rev B |
-| 0.6.0 | as 0.5.0 (GP29 is probed for 1.5 ms at start and then left an ADC input with no pull and its input buffer off) | as designed | runs, as the board R21 names; says "rev ?" and the ratio; reads the rails; does not act on them |
+| 0.6.0 to 0.6.3 | as 0.5.0 (GP29 is probed for 1.5 ms at start and then left an ADC input with no pull and its input buffer off) | as designed | runs, as the board R21 names; says "rev ?" and the ratio; reads the rails; does not act on them |
 | before 0.4.5 | as designed | runs | runs; but a board with R21 missing is taken for GPiBridge |
 
 ## The saved settings
@@ -141,7 +141,7 @@ defaults, which take the bus when plugged in. So:
   never reads it, and erases it when it saves its own; a newer one then finds
   that record gone and uses its defaults for those settings alone.
 
-0.6.0 adds no setting.
+0.6.0 to 0.6.3 add no setting.
 
 ## USB IDs
 

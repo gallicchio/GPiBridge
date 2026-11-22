@@ -62,7 +62,6 @@ typedef struct {
     int (*host_peek)(void);
     void (*host_drop)(void);
     bool (*must_stop)(void);                         /* a reboot is due: a read under way ends */
-    void (*compat)(bool on);                         /* ++t compat changed: the serial port's DSR and DCD */
     void (*usbtmc_fault)(void);                      /* ++t usbtmc fault: reboot with a USBTMC interface that fails */
 } prologix_io;
 

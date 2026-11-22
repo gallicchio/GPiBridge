@@ -812,6 +812,88 @@ A1 on the bench's 33120A at GPIB 10, its OUTPUT by coax on the SDS2104X Plus's c
     intact. Counting "ended by the timeout with nothing" apart would keep the counter a sign
     of trouble.
 
+### 2.18 Firmware 0.6.1: CTS on Windows with nothing set (the lab laptop, 2026-11-21)
+A Windows 10 laptop (22H2) with A1, A2 and L1 on a hub, on the 5316B, the 3325B and the
+5370B, driven from `bell` over SSH (`COMPATIBILITY.md`, "On Windows 10").
+- **The CTS question, answered:** Windows 10's `usbser.sys` shows CTS exactly when the
+  device signals DSR. 0.6.0 with `++t compat 0`: CTS, DSR, DCD off on all three; with
+  `++t compat 1`: all on. EZGPIB, unpatched, then found A2 ("Asserted CTS has been
+  detected", Jason at the screen). The AR488 patch would make it pass a GPiBridge by.
+- **The first open after a plug-in** saw CTS off for 9.6 and 14.1 ms before the DSR
+  message arrived: Windows reads the notification endpoint only once a program opens the
+  port, and TinyUSB's CDC descriptor asks for it every 16 ms. Later opens saw CTS at once.
+- **0.6.1** (Jason: as little to set as possible, for colleagues' boards):
+  - DSR and DCD on always, on the GPIB port: queued at `tud_mount_cb` and again at every
+    DTR/RTS change. Not on the console port, so a program that looks for a Prologix by CTS
+    passes it by. `++t compat` now changes `++ver` alone (`prologix_io.compat` is gone).
+  - The GPIB port's notification endpoint polled every 1 ms (`CDC_DESCRIPTOR_FAST_NOTIF`,
+    TinyUSB's descriptor otherwise); bcdDevice 0x0220, so Windows reads the descriptors
+    afresh.
+  - Measured on A2: CTS on at the first open after three restarts within 0.8 to 1.2 ms,
+    and at once after that, with `++t compat 0`. All three flashed from the laptop
+    (`++t bootsel`, then the `.uf2` copied to the `RP2350` drive: about 2 s, the same COMn
+    back, the settings kept). Then KE5FX QUERY, `win_bench_check.py` 7 of 7 and the fun
+    numbers 15 of 15 on both counters, nothing set.
+  - `make -C firmware/test` and `pytest bringup/` (73) passed before any board saw it.
+- **Linux on 0.6.1** (the hub back on `bell`, 22:49): CTS, DSR, DCD on all three, the
+  ports with `clocal` as cdc-acm sets it (so DCD cannot hang anything up); bcdDevice 2.20
+  read; `run.py flash` passed on all three (`picotool` through the reset interface); the
+  fun numbers 15 of 15 on both counters; `cable_delay.py` -2.948 ns; `wine_bench.py` 15 of
+  15 over two runs (5370.EXE once slow to start under Wine). **Not yet on 0.6.1:** macOS,
+  Windows 11.
+- **EZGPIB on 0.6.1, nothing set** (22:45, Jason watching): the first program to open the
+  ports after the hub was replugged. It checked COM5 (L1) first, saw CTS, took it; a script
+  then read the 5370B three times (-0.02 to -0.03 ppm from the 3325B). Driven from `bell`
+  through one-off scheduled tasks on the logged-in desktop (keys, screenshots).
+- **Smaller, seen the same evening:**
+  - Windows names each port "USB Serial Device (COMn)" and keeps the board's own name,
+    "GPiBridge GPIB", as its bus description; pyserial lists the serial numbers, so the
+    examples found each board by its serial number.
+  - With `++t usbtmc 1`, "GPiBridge USBTMC" shows problem code 28 when no VISA is
+    installed, and the COM port stays as it was.
+  - A 5370B left in MD2 with no signal at its inputs takes no reading and so answers no
+    `MR`, which looks like a broken bus; its serial poll still answers.
+
+### 2.19 USBTMC with instruments; firmware 0.6.2 and 0.6.3 (bell, 2026-11-21, late)
+A2 on the 3325B, L1 on the 5370B, A1 on the 5316B, USBTMC on (both layouts), the serial
+ports alongside for set-up and the bus capture (`COMPATIBILITY.md`, "USBTMC with
+instruments").
+- **Through Linux's driver, 15 of 15 on each instrument** (`usbtmc_check.py`, which now takes
+  `--query` and `--termchar` for instruments without `*IDN?` or EOI); REN, LLO, GTL, GET, SDC
+  each seen in the capture; SRQ on the interrupt endpoint. **R&S VISA 5.12.9: 12 of 12**,
+  SRQ as a VISA event and five fun numbers entirely over USBTMC. python-usbtmc and pyvisa-py:
+  what their libraries have.
+- **0.6.2: SRQ.** `srq_work()` polled for no new SRQ while it held the last poll's byte for
+  `READ_STATUS_BYTE`; a program that never asked for that byte (it read the data, or ended)
+  left every later request unheard (seen on the 5316B, `WA1 SR1`). A new SRQ is now polled and
+  reported regardless, ours at most every 20 ms (another's still every 500 ms), and a held
+  byte is dropped at the program's next message or read request. `test_usbtmc` +5 checks.
+- **0.6.3: TermChar ends the message.** A TermChar match ended the transfer without EOM;
+  python-usbtmc reads until EOM and so read a 5370B in free run for ever (32 KB). Now EOM is
+  set there too, as NI-488.2 sets END at the EOS byte; hosts that stop on the TermChar bit see
+  no change.
+- **Not faults, written down:** a device clear presets a 3325B (1 kHz, 1 mVpp: the counters
+  then had nothing to count, which first looked like two failures); the 5316B ignores a
+  command ended by EOI alone (it wants a line feed; the serial port's `++eos` adds one,
+  USBTMC passes the program's bytes as they are); R&S VISA lists no GPiBridge and opens one
+  in layout 1 only with `::3::` in the name; pyvisa-py sends no TermChar.
+- **Ideas for "it just works" (Jason, 2026-11-21: hand 20 to colleagues, nothing to set),
+  not yet done:**
+  - *The instrument found by itself.* USBTMC speaks for the saved `++addr`, 1 on a parked
+    board, so every VISA user must first send `++addr N`. At the bus's start, address each
+    of 0-30 as a listener and see who handshakes; with exactly one instrument there (a
+    GPiBridge plugged into one instrument), take its address. Later perhaps its `*IDN?` in
+    the USB product string, as UsbGpib does, so a VISA's list names the instrument.
+  - *USBTMC on by default*, so a VISA finds the instrument with nothing set. First on the
+    Windows laptop: without a VISA, Windows shows a device with no driver; WinUSB for that
+    interface through the Microsoft descriptors would avoid it (and let pyvisa-py work on
+    Windows), but may keep NI's and Keysight's drivers off it. Layout 2 is what R&S and
+    pyvisa-py want; it renames the serial port `-if01` (lab-instrument-control looks for
+    `-if00`) and may give it a new COMn.
+  - *No-EOI instruments without a TermChar* (pyvisa-py): end a message at a line feed for an
+    instrument the adapter has never seen send EOI, learned per address, so EOI instruments'
+    binary blocks are untouched.
+
 ### 2.7 New commands, for the bring-up and after
 `++t info`, `++t lines`, `++t selftest`, `++t raw ...`, `++t identify`,
 `++t autostart`, `++t power 2`; from 0.5.0 `++t usbtmc`, `++t echo`. `HANDBOOK.md`
@@ -838,10 +920,10 @@ section 2 lists them.
 | Queries per second against the Prologix's 31 | stage 4 | **A1 on the 33120A: 44.7 and 44.9 `*IDN?` a second** (2026-11-18, `results/2026-11-18/142450_gen_A1.json`, `143954_gen_A1.json`). On the E3646A: `*OPC?` 29/s, `VOLT?` 24/s, `*IDN?` 16/s, all set by the supply: a capture shows A1 taking each byte in about 1 µs, the supply 90 ms to start answering `*IDN?` and 75 µs to take each byte sent to it. A1's own round trip (`++ver`) is 0.24 ms |
 | 16,000 points: how long, against the Prologix's 7 to 9 s? | stage 4 | A1: 9.6 s, then **8.1 s** once lab-instrument-control stopped re-asking during the upload (2.13). The scope saw the 16,000 points played as sent (correlation, `143954_gen_A1.json`) |
 | The Lite's low level on a real bus (0.22 V expected with one instrument) | stage 6 | |
-| Does it work on macOS and on Windows 10/11 as `README.md`'s steps say: no driver, the port found by itself? | a Mac and a Windows PC, a board and any instrument | not yet run (2026-11-20). All the bench work has been on Linux |
-| Do KE5FX's GPIB Toolkit and EZGPIB find it on Windows? Both raise RTS and wait for CTS, which a CDC serial port does not have | a Windows PC, `tools/gpib_report.py` first (`COMPATIBILITY.md`, plan A) | not yet run. Until 2026-11-20 `README.md` and `HANDBOOK.md` said both work, from the design's intent and no run. Linux shows CTS on always (A1). For Windows the sources disagree: Microsoft wrote that `usbser` assumes CTS; the AR488 notes say KE5FX's tools work on that driver and EZGPIB does not unless patched. From 0.5.0 `++t compat 1` raises DSR and DCD, which may be what Windows wants: not known |
-| Do other people's Prologix libraries drive it? | `sim_board`, then a board | on the simulated boards **yes**: PyVISA 1.16.2 with pyvisa-py 0.8.1, PyMeasure 0.16.0 and prologix-gpib-async 1.5.0, 29 checks on each board (`firmware/test/compat_check.py`, 2026-11-20). Not yet on a board |
-| Does USBTMC work with an instrument, and with NI's, Keysight's and R&S's VISA? | a board on the bus (`COMPATIBILITY.md`, plan C), and a Windows PC (plan A) | with the bus off on Linux **yes** (2.16: the kernel's driver, python-usbtmc, PyVISA in layout 2). With an instrument, and on Windows: not yet run |
+| Does it work on macOS and on Windows 10/11 as `README.md`'s steps say: no driver, the port found by itself? | a Mac and a Windows PC, a board and any instrument | **Windows 10: yes** (2026-11-21, 2.18): no driver, COM3-5, found by serial number, the examples and the tools run, a firmware update by copying the `.uf2`. macOS and Windows 11: not yet run |
+| Do KE5FX's GPIB Toolkit and EZGPIB find it on Windows? Both raise RTS and wait for CTS, which a CDC serial port does not have | a Windows PC, `tools/gpib_report.py` first (`COMPATIBILITY.md`, plan A) | **yes** (Windows 10, 2026-11-21, 2.18): Windows shows CTS when the device signals DSR. KE5FX's tools never look; EZGPIB, unpatched, found A2 once DSR was on. From 0.6.1 DSR and DCD are on always, so neither needs a setting. Do not apply the AR488 patch |
+| Do other people's Prologix libraries drive it? | `sim_board`, then a board | on the simulated boards **yes**: PyVISA 1.16.2 with pyvisa-py 0.8.1, PyMeasure 0.16.0 and prologix-gpib-async 1.5.0, 29 checks on each board (`firmware/test/compat_check.py`, 2026-11-20). **On boards, yes**: PyVISA and PyMeasure on the 3325B and the 5370B, under Wine and on Windows 10 (2026-11-21). prologix-gpib-async not yet on a board |
+| Does USBTMC work with an instrument, and with NI's, Keysight's and R&S's VISA? | a board on the bus (`COMPATIBILITY.md`, plan C), and a Windows PC (plan A) | **with instruments on Linux, yes** (2.19, 0.6.3): the kernel's driver and R&S VISA with the 3325B, 5370B and 5316B, SRQ included; python-usbtmc and pyvisa-py within their libraries. Two faults fixed on the way (0.6.2, 0.6.3). NI's and Keysight's VISA, Windows, macOS: not yet run |
 
 ## 4. From `DESIGN_NOTES.md` section 6, for the record
 

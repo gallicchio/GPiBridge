@@ -200,6 +200,15 @@ Status: `[ ]` to do, `[~]` under way, `[x]` done.
     layout, the USB IDs the host tools accept). Rev B's rails in `++t status`, `info`
     and `selftest`; the transceivers' 5 V checked before they are driven.
 
+    0.6.1 (2026-11-21): DSR and DCD on the serial port always, and its notification
+    endpoint polled every 1 ms, so Windows shows CTS from the first open and EZGPIB
+    finds the adapter with nothing set; `++t compat` changes `++ver` alone. Run on
+    Windows 10 with A1, A2 and L1 (`bringup/REVB.md` 2.18).
+
+    0.6.2, 0.6.3 (2026-11-21): USBTMC run with instruments (the 3325B, 5370B, 5316B; Linux's
+    driver, R&S VISA, python-usbtmc, pyvisa-py); a new SRQ is no longer ignored while an
+    older status byte is held, and a TermChar ends the message (`bringup/REVB.md` 2.19).
+
     Still to do: device mode, the PIO engine, A/B images.
 11. [x] Host tool `tools/gpibridge.py`: find the device, console client, flash, test.
 12. [x] Documents: `README.md`, `HANDBOOK.md`, `AGENTS.md`, `DESIGN_NOTES.md`,

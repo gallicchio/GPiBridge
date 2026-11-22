@@ -18,7 +18,9 @@ Programs written for a Prologix need only the new port name
 [lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control)'s
 drivers run through it at the bench, and PyVISA (pyvisa-py's
 `PRLGX-ASRL0::<port>::INTFC`), PyMeasure and prologix-gpib-async run against its firmware
-on a simulated board. EZGPIB and KE5FX's GPIB Toolkit have not been tried yet. From
+on a simulated board. On Windows 10, KE5FX's GPIB Toolkit, PyVISA and PyMeasure ran on real
+instruments and EZGPIB found the adapter, with nothing installed for it and, from firmware
+0.6.1, nothing to set. From
 firmware 0.5.0 it can also be a standard **USB test-and-measurement instrument**
 (USBTMC/USB488, `++t usbtmc 1`), so that a VISA sees the instrument itself: run so far
 with Linux's usbtmc driver, python-usbtmc and PyVISA with the bus off, not yet with an
@@ -213,10 +215,16 @@ py tools\gpibridge.py idn 10
   program wants it named, `--port COM5`.
 - **A firmware update** needs no extra tool: `py tools\gpibridge.py bootsel`, then copy
   the `.uf2` file onto the `RP2350` drive that appears.
+- **Programs written for a Prologix** (EZGPIB, KE5FX's GPIB Toolkit, PyVISA, PyMeasure)
+  find it as they find a Prologix. From firmware 0.6.1 the port shows CTS, which EZGPIB
+  waits for; no patch of EZGPIB is needed, and none should be applied.
 - **Windows 7 and 8** have the driver but do not choose it by themselves: they would
   need an `.inf` file, which this project does not have.
-- **Not yet run on Windows** (2026-11-20). These steps follow from how Windows 10 and
-  11 treat any USB serial device: if you try them, tell us what happened.
+- **Run on Windows 10** (22H2, 2026-11-21) with three adapters and three instruments,
+  using python.org's embeddable Python and pyserial: `list` found all three, the examples
+  ran, and a firmware update was the copy above ([`COMPATIBILITY.md`](COMPATIBILITY.md#on-windows-10)).
+  Not yet with the installer and pip as in step 1, nor on Windows 11: if you try them,
+  tell us what happened.
 
 </details>
 

@@ -4,6 +4,8 @@ Python's standard library alone: no VISA, no pyusb.
 
     python3 tools/usbtmc_check.py                  the transport, with no instrument needed
     python3 tools/usbtmc_check.py --address 10     and one instrument: *IDN?, its status byte
+    python3 tools/usbtmc_check.py --address 17 --query ID?             an instrument from before 488.2
+    python3 tools/usbtmc_check.py --address 3 --query MR --termchar 10 one that ends with LF, no EOI
     python3 tools/usbtmc_check.py --serial 9F9D... one adapter of several
 
 The interface is there after `++t usbtmc 1` on the adapter's serial port, once (it is saved,
@@ -106,6 +108,9 @@ def error_of(f):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n\n')[0])
     ap.add_argument('--address', type=int, help='also query the instrument at this GPIB address')
+    ap.add_argument('--query', default='*IDN?', help='what to ask it (*IDN?); instruments from before 1990 want their own')
+    ap.add_argument('--termchar', type=int, help='end each read on this byte too (USBTMC TermChar; 10 for an '
+                    'instrument that ends its answers with LF and no EOI)')
     ap.add_argument('--serial', help="the adapter's USB serial number, when several are plugged in")
     o = ap.parse_args()
     if not sys.platform.startswith('linux'):
@@ -186,19 +191,31 @@ def main():
         if bus != 'controller':
             sys.exit('the adapter is not on the bus (%s): `++t power 1` on its serial port first' % bus)
         t.write('++addr %d\n' % o.address)
+        q = o.query + '\n'
+        if o.termchar is not None:
+            t.ioctl(CONFIG_TERMCHAR, array.array('B', [o.termchar, 1]))
         try:
             t0 = time.time()
-            idn = t.ask('*IDN?\n')
-            check('*IDN? from GPIB %d' % o.address, len(idn) > 3, '%s (%.0f ms)' % (idn.strip(), 1e3 * (time.time() - t0)))
+            idn = t.ask(q)
+            check('%s from GPIB %d' % (o.query, o.address), len(idn) > 3,
+                  '%s (%.0f ms)' % (idn.strip(), 1e3 * (time.time() - t0)))
             stb = t.byte(READ_STB)
             check('READ_STATUS_BYTE: a serial poll', True, hex(stb))
             t0 = time.time()
-            n = sum(t.ask('*IDN?\n') == idn for _ in range(50))
-            check('50 more, all the same', n == 50, '%.0f a second' % (50 / (time.time() - t0)))
+            answers = [t.ask(q) for _ in range(50)]
+            dt = time.time() - t0
+            same = sum(a == idn for a in answers)
+            check('50 more, all answered', all(len(a) > 3 for a in answers),
+                  '%d the same as the first, %d different (a measurement may differ, an identity should not); '
+                  '%.0f a second' % (same, 50 - same, 50 / dt))
+            again = []
             check('INITIATE_CLEAR (a Selected Device Clear), then a query',
-                  error_of(lambda: t.ioctl(CLEAR)) is None and t.ask('*IDN?\n') == idn)
+                  error_of(lambda: t.ioctl(CLEAR)) is None and again.append(t.ask(q)) is None and len(again[0]) > 3,
+                  again[0].strip() if again else '')
             check('GO_TO_LOCAL', error_of(lambda: t.ioctl(GOTO_LOCAL)) is None)
         finally:
+            if o.termchar is not None:
+                t.ioctl(CONFIG_TERMCHAR, array.array('B', [10, 0]))
             t.write('++addr %s\n' % old_addr)
     t.close()
     print('usbtmc check: %d of %d passed' % (sum(ok for _, ok in results), len(results)))

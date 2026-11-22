@@ -171,7 +171,13 @@ static bool reboot_asked;                /* by the reset interface: "reboot from
 static bool watching;                    /* our watchdog is running (main(), after USB starts) */
 static enum { TMC_OFF, TMC_ON, TMC_FALLBACK } tmc_state;
 static bool in_front_end;                /* prologix.c or usbtmc.c is at work, perhaps waiting on the bus */
-static bool carrier_due;                 /* DSR and DCD to be sent to the host (++t compat 1) */
+/* DSR and DCD (carrier) to be sent to the host, on the GPIB port, always (0.6.1; until then
+ * only with "++t compat 1").  The class has no CTS; Windows 10's usbser.sys shows CTS when the
+ * device signals DSR, and EZGPIB writes nothing to a port without CTS (the lab laptop,
+ * 2026-11-21: CTS off without, on with, and EZGPIB found the adapter).  Linux shows CTS on
+ * anyway; DCD on and never dropped hangs up no terminal.  The console port shows neither, so
+ * a program that looks for a Prologix by CTS passes it by. */
+static bool carrier_due;
 
 void usb_poll(void)
 {
@@ -348,10 +354,6 @@ static void host_drop(void)
 
 static bool must_stop(void) { return reboot_asked; }
 
-/* ++t compat: on, the serial port shows DSR and DCD (carrier) from now on; off, they are
- * left as they are until the next plug-in (a fall of DCD hangs up a Linux terminal). */
-static void compat(bool on) { carrier_due = on; }
-
 /* ++t usbtmc fault: the failsafe's test */
 static void usbtmc_fault(void)
 {
@@ -386,7 +388,6 @@ static const prologix_io io = {
     .host_peek = host_peek,
     .host_drop = host_drop,
     .must_stop = must_stop,
-    .compat = compat,
     .usbtmc_fault = usbtmc_fault,
 };
 
@@ -478,7 +479,7 @@ void tud_mount_cb(void)
 {
     if (!usb_ready_us)
         usb_ready_us = time_us_64();     /* from reset: how long the start took */
-    carrier_due = prologix_cfg.compat_ver;
+    carrier_due = true;                  /* DSR and DCD: queued now, so they wait at the endpoint */
     if (prologix_cfg.manual_start) {     /* ++t autostart 0: the host says when */
         console_line("{\"event\":\"usb\",\"configured\":true,\"bus_power\":\"waits for ++t power 1\"}");
         return;
@@ -510,7 +511,7 @@ void tud_cdc_line_state_cb(uint8_t itf, bool dtr, bool rts)
 {
     (void)dtr;
     (void)rts;
-    if (itf == CDC_GPIB && prologix_cfg.compat_ver)
+    if (itf == CDC_GPIB)
         carrier_due = true;
 }
 

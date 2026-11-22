@@ -329,10 +329,12 @@ static void tests(void)
     host_write("AB\rCD");               /* the instrument keeps what it does not know, for ECHO? */
     host_write("ECHO?\n");
     a = host_take(t = host_request(1024, '\r'), 100);
-    CHECK(a.came && a.n == 3 && !memcmp(a.data, "AB\r", 3) && a.term && !a.eom, "a read ends at the host's TermChar (%zu)",
-          a.n);
+    CHECK(a.came && a.n == 3 && !memcmp(a.data, "AB\r", 3) && a.term && a.eom,
+          "a read ends at the host's TermChar, which ends the message as GPIB's EOS byte does (%zu)", a.n);
+    CHECK(!tmc_holds_bus(), "and the talker is let go");
     a = host_take(t = host_request(1024, '\r'), 100);
-    CHECK(a.came && a.n == 3 && !memcmp(a.data, "CD\n", 3) && a.eom && !a.term, "and the rest follows, to EOI (%zu)", a.n);
+    CHECK(a.came && a.n == 3 && !memcmp(a.data, "CD\n", 3) && a.eom && !a.term,
+          "and the next read takes the rest from the instrument, to EOI (%zu)", a.n);
     host_write("*IDN?\n");
     a = host_take(t = host_request(1024, '\n'), 100);
     CHECK(a.came && a.eom && a.term && a.n == strlen(IDN), "TermChar and EOI on one byte: both said");
@@ -348,7 +350,8 @@ static void tests(void)
     host_write("*IDN?\n");
     uint64_t t0 = hal_us();
     a = host_take(t = host_request(1024, '\n'), 100);
-    CHECK(a.came && a.term && a.n == strlen(IDN) && hal_us() - t0 < 100000, "with TermChar it ends at the line feed, at once");
+    CHECK(a.came && a.term && a.eom && a.n == strlen(IDN) && hal_us() - t0 < 100000,
+          "with TermChar it ends at the line feed, at once, EOM set (a host that waits for EOM stops there too)");
 
     /* ---- an instrument that takes its time: the request stays open ---- */
     fresh();
@@ -492,6 +495,39 @@ static void tests(void)
     }
     CHECK(polls <= 2 && n_notes == 3, "an SRQ that is not ours: polled now and then, not reported (%d polls, %d notes)", polls,
           n_notes);
+    sim_srq = false;
+
+    /* ---- a second request before anyone has read the first one's byte (0.6.1 and before:
+     * the held byte stopped every later poll; A1 on an HP 5316B, 2026-11-21) ---- */
+    fresh();
+    host_write("VOLT 1.0\n");           /* a program uses the instrument through us */
+    sim_status = 0x50;
+    sim_srq = true;
+    for (int i = 0; i < 10; i++)
+        tmc_task();
+    CHECK(!sim_srq && n_notes == 1 && notes[0][0] == 0x81 && notes[0][1] == 0x50, "an SRQ: 81 50 (%d)", n_notes);
+    hal_delay_us(30000);                /* nobody asks READ_STATUS_BYTE; the instrument asks again */
+    sim_status = 0x41;
+    sim_srq = true;
+    for (int i = 0; i < 10; i++)
+        tmc_task();
+    CHECK(!sim_srq && n_notes == 2 && notes[1][0] == 0x81 && notes[1][1] == 0x41,
+          "a second SRQ before the first one's byte was read: polled and reported too (%d notes)", n_notes);
+    CHECK(control(0xa1, 128, 5) == 3 && resp[0] == 0x01 && n_notes == 3 && notes[2][0] == 0x85 && notes[2][1] == 0x41,
+          "READ_STATUS_BYTE gives the newer byte (%02x)", notes[2][1]);
+    hal_delay_us(30000);
+    sim_status = 0x50;
+    sim_srq = true;
+    for (int i = 0; i < 10; i++)
+        tmc_task();
+    CHECK(n_notes == 4 && notes[3][0] == 0x81, "a third SRQ: reported (%d)", n_notes);
+    host_write("VOLT 1.0\n");           /* the program talks to the instrument instead of asking the byte */
+    sim_status = 0x10;
+    control(0xa1, 128, 6);
+    tmc_task();
+    CHECK(n_notes == 5 && notes[4][0] == 0x86 && notes[4][1] == 0x10,
+          "a byte held for READ_STATUS_BYTE is dropped once the program sends the instrument a message: polled afresh (%02x)",
+          notes[4][1]);
     sim_srq = false;
 
     /* ---- trigger, clear, remote and local ---- */

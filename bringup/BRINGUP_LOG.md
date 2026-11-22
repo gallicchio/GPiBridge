@@ -938,3 +938,128 @@ real serial port, and A1 was not opened.
   never sends (`REVB.md` 2.17), the rest and the `no_listener` EZGPIB's 3325B script sent
   to L1's bus, where nothing answers at 17. The 3325B at 1 mVpp, both instruments on their front panels; claims
   released. A1: `bytes_out` 0, never on the bus.
+
+## 2026-11-21 evening: Windows 10, and firmware 0.6.1 (by hand, from the lab laptop)
+
+- 21:50 A1 (on the 5316B), A2 (3325B) and L1 (5370B) moved by Jason from `bell` to a lab
+  laptop (Windows 10 22H2) through one hub: COM4, COM3, COM5, on `usbser.sys` with nothing
+  installed; the reset interfaces on WinUSB. Driven from `bell` over SSH. BNCs as before
+  (Jason). Claims of the three instruments taken for the evening and released at the end.
+- 21:54 `gpib_report.py` on each, 0.6.0, `++t compat 0`: **CTS, DSR, DCD off**, RTS and DTR
+  up or down. A2 with `++t compat 1`: all three on. The first open after an `++rst` saw CTS
+  off for 9.6 and 14.1 ms, later opens at once.
+- 22:00 Jason at the screen: EZGPIB, unpatched, "Asserted CTS has been detected" on COM3
+  (A2, compat 1), `++auto 0`, `++ver`, the answer taken.
+- 22:01-22:15 On 0.6.0: KE5FX 1.995 (installed silently) QUERY `ID?` at compat 0 and 1, TALK
+  and QUERY `IFR`, 5370.EXE 14 readings in 14 s; `win_bench_check.py` 7 of 7 at compat 0 and
+  1; `fun_numbers.py --once` on all three, 15 of 15 on each counter (5370B -0.036 ppm,
+  5316B +0.57 ppm); `cable_delay.py` -3.002 ns (52 ps one edge); `gpibridge.py list`,
+  `status`, `ask`; `gpib_report.py` on each; `hp_3325b.py`, `hp_5370b.py`, `hp_5316b.py`
+  all passed. A1's USBTMC interface (`++t usbtmc 1`): problem code 28, no VISA there; off
+  again.
+- 22:19 Firmware 0.6.1 built (`REVB.md` 2.18): DSR and DCD always, the notification endpoint
+  every 1 ms. `make -C firmware/test` passed, `pytest bringup/` 73 passed.
+- 22:24-22:27 A2, A1, L1 flashed from the laptop (`++t bootsel`, the `.uf2` copied to the
+  `RP2350` drive), each back as the same COMn in about 2 s, `++t autostart 0` kept. Not by
+  `run.py flash`, so `STATUS.md`'s flash column still shows 0.6.0's run.
+- 22:25 A2 on 0.6.1, compat 0: CTS on at the first open after three restarts within 0.8 to
+  1.2 ms. All three: CTS, DSR, DCD on as opened.
+- 22:28 On 0.6.1, nothing set: KE5FX QUERY `HP3325B`; `win_bench_check.py` 7 of 7; the fun
+  numbers 15 of 15 on each counter (-0.034 and +0.74 ppm).
+- 22:30 All three parked (settings to the defaults, compat 0, `++t autostart 0`, bus off,
+  USBTMC and console off); the 3325B at 1 mVpp; the three instruments to local; claims
+  released.
+- 22:41 Jason unplugged and replugged the hub (on the laptop). 22:42 EZGPIB, started on the
+  desktop from `bell`, was the first program to open the ports: COM5 (L1, 0.6.1, compat 0),
+  "Asserted CTS has been detected", taken. 22:45 its script read the 5370B three times
+  (1,618,033.955 / .957 / .945 Hz; the 3325B at 1,618,033.989). A2 and L1 parked again, the
+  3325B at 1 mVpp, claims released; EZGPIB's own `Standard.488` put back.
+
+## 2026-11-21 22:49:43  `flash` A2: PASS
+
+Record: `results/2026-11-21/224943_flash_A2.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.1
+- ok   A2 (E9D119818C2ADDD2) runs the new firmware
+
+## 2026-11-21 22:49:50  `flash` A1: PASS
+
+Record: `results/2026-11-21/224950_flash_A1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.4
+- ok   A1 (9F9D542A93F67D76) runs the new firmware
+
+## 2026-11-21 22:49:56  `flash` L1: PASS
+
+Record: `results/2026-11-21/224956_flash_L1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.3
+- ok   L1 (5F4293C74E3358D8) runs the new firmware
+- 22:49 The hub moved back to `bell` (Jason). `gpib_report.py` on each: CTS, DSR, DCD on
+  (Linux, 0.6.1), `++ver` round trips 0.5 ms. `run.py flash` A2, A1, L1: PASS (the same
+  0.6.1 image, by `picotool`). 22:50 claims taken; `fun_numbers.py --once` on all three: 15 of
+  15 on each counter (5370B -0.035 ppm, 5316B +0.87 ppm); `cable_delay.py` -2.948 ns (75 ps
+  one edge). 22:52 `wine_bench.py --label 0.6.1`: 14 of 15, 5370.EXE 4 readings in 12 s (all
+  within 0.035 ppm); its KE5FX part twice more: 14 and 16 readings, 4 of 4 each. All three
+  parked by `run.py park`; claims released.
+
+## 2026-11-21 23:40:15  `flash` A2: PASS
+
+Record: `results/2026-11-21/234015_flash_A2.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.1
+- ok   A2 (E9D119818C2ADDD2) runs the new firmware
+
+## 2026-11-21 23:40:21  `flash` A1: PASS
+
+Record: `results/2026-11-21/234021_flash_A1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.4
+- ok   A1 (9F9D542A93F67D76) runs the new firmware
+
+## 2026-11-21 23:40:28  `flash` L1: PASS
+
+Record: `results/2026-11-21/234028_flash_L1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.3
+- ok   L1 (5F4293C74E3358D8) runs the new firmware
+
+## 2026-11-21 23:52:00  `flash` A2: PASS
+
+Record: `results/2026-11-21/235200_flash_A2.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.1
+- ok   A2 (E9D119818C2ADDD2) runs the new firmware
+
+## 2026-11-21 23:52:07  `flash` A1: PASS
+
+Record: `results/2026-11-21/235207_flash_A1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.4
+- ok   A1 (9F9D542A93F67D76) runs the new firmware
+
+## 2026-11-21 23:52:14  `flash` L1: PASS
+
+Record: `results/2026-11-21/235214_flash_L1.json`
+
+- ok   an RP2354A is waiting in its ROM bootloader (2e8a:000f)
+- ok   picotool load and verify, USB 3-3.3
+- ok   L1 (5F4293C74E3358D8) runs the new firmware
+- 23:10-00:10 USBTMC with instruments (`REVB.md` 2.19). Claims taken and released. `++t usbtmc 1` on all
+  three: `usbtmc_check.py` bus off 15 of 15 each; with instruments 15 of 15 each (the 3325B `ID?`; the
+  5370B `MR` and the 5316B `FN1` with `--termchar 10`), after a first try in which the 3325B's device
+  clear had preset it to 1 mVpp. REN, LLO, GTL, GET in the capture. SRQ from the 5316B: the held-byte
+  fault; firmware 0.6.2 (`test_usbtmc` 317, `pytest bringup/` 73), flashed by `run.py flash`; SRQ then
+  twice in a row. R&S VISA (installed by Jason): 12 of 12 in layout 1 (`::3::`). Layout 2: pyvisa-py
+  as far as its library goes; python-usbtmc read a free-running 5370B for ever: firmware 0.6.3, EOM at
+  the TermChar (`test_usbtmc` 318, `make -C firmware/test` and `pytest bringup/` passed), flashed; then
+  python-usbtmc on all three (the 5316B wants `FN1\n`), R&S VISA 12 of 12 in layout 2. USBTMC off
+  again on all three, each parked by `run.py park`; the 3325B at 1 mVpp, all three instruments local.

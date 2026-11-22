@@ -110,7 +110,7 @@ GPiBridge's own commands:
 | `++t capture start`, `stop`, `status`, `dump` | record the bus; `dump` sends a VCD for PulseView (`BRINGUP.md` §3) |
 | `++t console 1` | add a second serial port, "GPiBridge console" (JSON log and commands); saved; the adapter reconnects. `0` removes it. Saved whatever `++savecfg` says, and nothing else with it (from 0.5.0) |
 | `++t usbtmc 1`, `2`, `0` | from 0.5.0: add a USB test-and-measurement interface (USBTMC), "As a USB instrument" below; `1` after the serial port, `2` before it; saved the same way; the adapter reconnects. `0` removes it. Alone, it answers the setting |
-| `++t compat 1` | for software that insists on a Prologix: `++ver` answers with the Prologix string and, from 0.5.0, the serial port shows DSR and DCD (carrier) to the PC. `0`: `++ver` is ours again at once, the two lines at the next plug-in. What that does for EZGPIB is not known yet (`COMPATIBILITY.md`) |
+| `++t compat 1` | for software that insists on a Prologix's exact `++ver`: it answers with the Prologix string. `0`: ours again. From 0.6.1 that is all it does: the serial port shows DSR and DCD (carrier) to the PC always, which Windows shows as CTS, so EZGPIB finds the adapter with nothing set (0.5.0 and 0.6.0 raised them only with `++t compat 1`; `COMPATIBILITY.md`). No program run so far needs it |
 | `++t echo text` | answers `text`: an answer of a chosen length, for testing a transport |
 | `++t power 0/1/2`, `++t ren 0/1` | off the bus; on it (GPiBridge: the transceivers' 5 V) unless another controller holds ATN, REN or IFC, when it stays off and `++t status` says `"bus":"busy"`; `2`: on it regardless. REN |
 | `++t autostart 0` | saved: stay off the bus when plugged in, until `++t power 1` (`1`, the default: take it as soon as USB is configured) |
@@ -148,7 +148,7 @@ Nothing to install anywhere: every OS has the drivers built in.
 
 - **The same.** The "++" command set and its escaping; no baud rate; no DTR needed.
   Programs that open a serial port and speak "++" need only the port's name. What has
-  been run (2026-11-20):
+  been run (2026-11-21):
   - [lab-instrument-control](https://github.com/QuantumQuasars/lab-instrument-control)
     (`Link(gpib=10, prologix='gpibridge')`), whose GPIB code was written against a
     Prologix: at the bench, on the HP 33120A and the Agilent E3646A;
@@ -160,11 +160,14 @@ Nothing to install anywhere: every OS has the drivers built in.
     `make -C firmware/test` runs). 29 checks on each board, all passing: queries, a
     binary block holding each of the four bytes that must be escaped, serial poll,
     clear, trigger, `++auto 1`, and an address with nothing at it;
-  - **not yet run: EZGPIB and KE5FX's GPIB Toolkit** (Windows). Both raise RTS and
-    wait for CTS, a line that a standard USB serial port (ours) does not have: the PC's
-    driver makes one up. [`COMPATIBILITY.md`](COMPATIBILITY.md) has what is known, what
-    `++t compat 1` adds for them, and the 20 minutes on a Windows PC that would settle
-    it.
+  - **EZGPIB and KE5FX's GPIB Toolkit on Windows 10** (2026-11-21): KE5FX's QUERY, TALK
+    and 5370.EXE on an HP 3325B and an HP 5370B; EZGPIB, unpatched, found the adapter.
+    EZGPIB writes only to a port that shows CTS, a line a standard USB serial port (ours)
+    does not have; Windows shows CTS when the device signals DSR, which firmware 0.6.1
+    does always. Do not apply the AR488 notes' EZGPIB patch to use a GPiBridge: it makes
+    EZGPIB pass a port with CTS by ([`COMPATIBILITY.md`](COMPATIBILITY.md#on-windows-10));
+  - **Windows's Python** with pyserial, PyVISA + pyvisa-py and PyMeasure, and this
+    repository's tools and examples, on the same instruments: all passed.
 - **Different:**
   - **The port's name.** A Prologix is an FTDI chip: `/dev/ttyUSB*` on Linux,
     `/dev/cu.usbserial-*` on macOS. This adapter is a standard USB serial port:
@@ -174,7 +177,7 @@ Nothing to install anywhere: every OS has the drivers built in.
     chip, or talk to it through FTDI's own D2XX library instead of a serial port, will
     not find it.
   - **`++ver`** says "GPiBridge GPIB-USB controller, compatible with version 6.107,
-    firmware 0.6.0" (from 0.6.0: programs that read a Prologix's version from it, as
+    firmware 0.6.1" (from 0.6.0: programs that read a Prologix's version from it, as
     KE5FX's toolkit does, then know it takes `++auto` and `++read`); with `++t compat 1`,
     "Prologix GPIB-USB Controller version 6.107".
   - **Device mode** (`++mode 0`, `++lon`, `++status`) is not there yet: this firmware
@@ -195,9 +198,9 @@ Nothing to install anywhere: every OS has the drivers built in.
 `++t usbtmc 1` on the serial port, once (saved; the adapter reconnects), and the adapter
 is also a USB test-and-measurement instrument: one instrument, at the interface's own
 address (below). Programs written
-for a USB instrument then drive the GPIB one, with no "++" in them. **So far run with the
-bus off only, on Linux only**: `COMPATIBILITY.md` says with what, and has the plan for the
-rest.
+for a USB instrument then drive the GPIB one, with no "++" in them. **Run on Linux with an
+HP 3325B, 5370B and 5316B** (2026-11-21, firmware 0.6.3): the kernel's driver, R&S VISA,
+python-usbtmc and pyvisa-py; not yet on Windows or macOS with a VISA (`COMPATIBILITY.md`).
 
 | | Linux | macOS | Windows |
 |---|---|---|---|
@@ -226,6 +229,17 @@ print(inst.query('*IDN?'))
   typed on the serial port, and its answer is the next message read. So `++addr 12`,
   `++ver` and `++t status` work from a VISA with no other port open. (Other settings
   sent that way are the serial port's too: `++eos`, `++read_tmo_ms`, ...)
+- **Old instruments** (before IEEE 488.2) want a line feed at the end of each command:
+  over USBTMC the adapter sends the program's message as it is, EOI on its last byte, and
+  an HP 5316B ignored `FN1` without one. Set the VISA's write termination (`\n`); the
+  serial port's `++eos` adds it there. Many of them also end their answers with a line
+  feed and no EOI (the 5370B, the 5316B): set the read termination (`\n`), which a VISA
+  sends as USBTMC's TermChar. From 0.6.3 the TermChar ends the message, as GPIB's EOS
+  byte does, so hosts that read until the message's end (python-usbtmc) stop there too.
+  pyvisa-py never sends a TermChar: with it, an instrument that talks without stopping
+  (a 5316B) never ends a read.
+- **A device clear** (`viClear`, and python-usbtmc at every open) is a Selected Device
+  Clear on the bus: an HP 3325B then presets itself, to 1 kHz at 1 mVpp.
 - **Both ports at once.** A USBTMC read still waiting for its first byte is given up when
   the serial port uses the bus (its host may have timed out and gone: it would otherwise
   take the serial port's answer), and answered with an empty message when the bus goes
